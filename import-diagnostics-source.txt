@@ -1,0 +1,688 @@
+﻿
+  lib\core\services\youtube_download_service.dart:10:import 'youtube_url_utils.dart';
+  lib\core\services\youtube_download_service.dart:11:
+> lib\core\services\youtube_download_service.dart:12:/// Raised when a download is cancelled by the user.
+> lib\core\services\youtube_download_service.dart:13:class DownloadCancelledException implements Exception {
+> lib\core\services\youtube_download_service.dart:14:  const DownloadCancelledException();
+  lib\core\services\youtube_download_service.dart:15:}
+  lib\core\services\youtube_download_service.dart:16:
+> lib\core\services\youtube_download_service.dart:17:/// Raised for expected download failures with an Arabic, user-safe message.
+> lib\core\services\youtube_download_service.dart:18:class DownloadException implements Exception {
+  lib\core\services\youtube_download_service.dart:19:  final String message;
+  lib\core\services\youtube_download_service.dart:20:
+  lib\core\services\youtube_download_service.dart:21:  /// Technical cause kept for logs; never shown to the user.
+> lib\core\services\youtube_download_service.dart:22:  final String? debugError;
+  lib\core\services\youtube_download_service.dart:23:
+> lib\core\services\youtube_download_service.dart:24:  const DownloadException(this.message, {this.debugError});
+  lib\core\services\youtube_download_service.dart:25:
+  lib\core\services\youtube_download_service.dart:26:  @override
+  lib\core\services\youtube_download_service.dart:27:  String toString() => message;
+  lib\core\services\youtube_download_service.dart:28:}
+  lib\core\services\youtube_download_service.dart:29:
+> lib\core\services\youtube_download_service.dart:30:/// Metadata resolved before the audio bytes are downloaded.
+> lib\core\services\youtube_download_service.dart:31:class DownloadMetadata {
+  lib\core\services\youtube_download_service.dart:32:  final String title;
+  lib\core\services\youtube_download_service.dart:33:  final String artist;
+  lib\core\services\youtube_download_service.dart:34:  final int? durationMs;
+  lib\core\services\youtube_download_service.dart:35:
+> lib\core\services\youtube_download_service.dart:36:  const DownloadMetadata({
+  lib\core\services\youtube_download_service.dart:37:    required this.title,
+  lib\core\services\youtube_download_service.dart:38:    required this.artist,
+  lib\core\services\youtube_download_service.dart:39:    this.durationMs,
+  lib\core\services\youtube_download_service.dart:40:  });
+  lib\core\services\youtube_download_service.dart:41:}
+  lib\core\services\youtube_download_service.dart:42:
+> lib\core\services\youtube_download_service.dart:43:/// Where a completed download was stored.
+  lib\core\services\youtube_download_service.dart:44:enum ImportStorageLocation { shared, private }
+  lib\core\services\youtube_download_service.dart:45:
+> lib\core\services\youtube_download_service.dart:46:/// Result of a completed audio download.
+> lib\core\services\youtube_download_service.dart:47:class DownloadedAudio {
+  lib\core\services\youtube_download_service.dart:48:  final String filePath;
+  lib\core\services\youtube_download_service.dart:49:  final String title;
+  lib\core\services\youtube_download_service.dart:50:  final String artist;
+  lib\core\services\youtube_download_service.dart:51:  final int? durationMs;
+  lib\core\services\youtube_download_service.dart:52:  final String extension;
+  lib\core\services\youtube_download_service.dart:54:  final String? mediaStoreUri;
+  lib\core\services\youtube_download_service.dart:55:
+> lib\core\services\youtube_download_service.dart:56:  const DownloadedAudio({
+  lib\core\services\youtube_download_service.dart:57:    required this.filePath,
+  lib\core\services\youtube_download_service.dart:58:    required this.title,
+  lib\core\services\youtube_download_service.dart:59:    required this.artist,
+  lib\core\services\youtube_download_service.dart:60:    this.durationMs,
+  lib\core\services\youtube_download_service.dart:61:    required this.extension,
+  lib\core\services\youtube_download_service.dart:66:
+  lib\core\services\youtube_download_service.dart:67:/// Abstraction so the import provider can be tested without network access.
+> lib\core\services\youtube_download_service.dart:68:abstract class YouTubeDownloader {
+> lib\core\services\youtube_download_service.dart:69:  Future<DownloadedAudio> download(
+  lib\core\services\youtube_download_service.dart:70:    String url, {
+  lib\core\services\youtube_download_service.dart:71:    required String jobId,
+> lib\core\services\youtube_download_service.dart:72:    required void Function(DownloadMetadata metadata) onMetadata,
+  lib\core\services\youtube_download_service.dart:73:    required void Function(int bytesReceived, int? totalBytes) onProgress,
+  lib\core\services\youtube_download_service.dart:74:    required bool Function() isCancelled,
+  lib\core\services\youtube_download_service.dart:75:    required bool saveToShared,
+  lib\core\services\youtube_download_service.dart:76:  });
+  lib\core\services\youtube_download_service.dart:77:
+  lib\core\services\youtube_download_service.dart:82:}
+  lib\core\services\youtube_download_service.dart:83:
+> lib\core\services\youtube_download_service.dart:84:/// Downloads the best audio-only stream of a YouTube video into
+  lib\core\services\youtube_download_service.dart:85:/// `<app documents>/melo_imports/`, then optionally publishes it to the shared
+  lib\core\services\youtube_download_service.dart:86:/// `Music/Voxa/` MediaStore folder.
+  lib\core\services\youtube_download_service.dart:87:///
+  lib\core\services\youtube_download_service.dart:88:/// The extractor's native container is preserved: audio-only MP4 (AAC) streams
+  lib\core\services\youtube_download_service.dart:89:/// are saved as `.m4a`; WebM/Opus streams stay `.webm`. No transcoding/FFmpeg
+  lib\core\services\youtube_download_service.dart:90:/// is attempted.
+> lib\core\services\youtube_download_service.dart:91:class YouTubeDownloadService implements YouTubeDownloader {
+> lib\core\services\youtube_download_service.dart:92:  final YoutubeExplode _youtube;
+  lib\core\services\youtube_download_service.dart:93:
+> lib\core\services\youtube_download_service.dart:94:  YouTubeDownloadService({YoutubeExplode? youtube})
+> lib\core\services\youtube_download_service.dart:95:    : _youtube = youtube ?? YoutubeExplode();
+  lib\core\services\youtube_download_service.dart:96:
+  lib\core\services\youtube_download_service.dart:97:  static const String _folderName = 'melo_imports';
+  lib\core\services\youtube_download_service.dart:98:  static const String _fallbackName = 'youtube_audio';
+  lib\core\services\youtube_download_service.dart:99:  static const int _maxBaseLength = 80;
+  lib\core\services\youtube_download_service.dart:100:  static const String appFolderName = 'Voxa';
+  lib\core\services\youtube_download_service.dart:103:
+  lib\core\services\youtube_download_service.dart:104:  @override
+> lib\core\services\youtube_download_service.dart:105:  Future<DownloadedAudio> download(
+  lib\core\services\youtube_download_service.dart:106:    String url, {
+  lib\core\services\youtube_download_service.dart:107:    required String jobId,
+> lib\core\services\youtube_download_service.dart:108:    required void Function(DownloadMetadata metadata) onMetadata,
+  lib\core\services\youtube_download_service.dart:109:    required void Function(int bytesReceived, int? totalBytes) onProgress,
+  lib\core\services\youtube_download_service.dart:110:    required bool Function() isCancelled,
+  lib\core\services\youtube_download_service.dart:111:    required bool saveToShared,
+  lib\core\services\youtube_download_service.dart:112:  }) async {
+  lib\core\services\youtube_download_service.dart:113:    final videoId = YouTubeUrlUtils.videoIdFromUrl(url);
+  lib\core\services\youtube_download_service.dart:114:    if (videoId == null) {
+> lib\core\services\youtube_download_service.dart:115:      throw const DownloadException('رابط يوتيوب غير صالح.');
+  lib\core\services\youtube_download_service.dart:116:    }
+  lib\core\services\youtube_download_service.dart:117:
+  lib\core\services\youtube_download_service.dart:118:    Directory? directory;
+  lib\core\services\youtube_download_service.dart:119:    File? tempFile;
+  lib\core\services\youtube_download_service.dart:120:    IOSink? sink;
+  lib\core\services\youtube_download_service.dart:129:      final durationMs = video.duration?.inMilliseconds;
+  lib\core\services\youtube_download_service.dart:130:      onMetadata(
+> lib\core\services\youtube_download_service.dart:131:        DownloadMetadata(title: title, artist: artist, durationMs: 
+durationMs),
+  lib\core\services\youtube_download_service.dart:132:      );
+> lib\core\services\youtube_download_service.dart:133:      if (isCancelled()) throw const DownloadCancelledException();
+  lib\core\services\youtube_download_service.dart:134:
+  lib\core\services\youtube_download_service.dart:135:      final manifest = await _youtube.videos.streams.getManifest(videoId);
+  lib\core\services\youtube_download_service.dart:136:      final audioStreams = manifest.audioOnly.toList();
+  lib\core\services\youtube_download_service.dart:137:      if (audioStreams.isEmpty) {
+> lib\core\services\youtube_download_service.dart:138:        throw const DownloadException(
+  lib\core\services\youtube_download_service.dart:139:          'لا يحتوي هذا الفيديو على مسار صوتي قابل للتنزيل.',
+  lib\core\services\youtube_download_service.dart:140:        );
+  lib\core\services\youtube_download_service.dart:141:      }
+  lib\core\services\youtube_download_service.dart:142:      // Prefer audio-only MP4 (AAC in M4A) as requested; fall back to the
+  lib\core\services\youtube_download_service.dart:143:      // highest-bitrate audio-only stream in its native container.
+  lib\core\services\youtube_download_service.dart:147:      final stream = (m4aStreams.isNotEmpty ? m4aStreams : audioStreams)
+  lib\core\services\youtube_download_service.dart:148:          .withHighestBitrate();
+> lib\core\services\youtube_download_service.dart:149:      if (isCancelled()) throw const DownloadCancelledException();
+  lib\core\services\youtube_download_service.dart:150:
+  lib\core\services\youtube_download_service.dart:151:      final extension = switch (stream.container.name) {
+  lib\core\services\youtube_download_service.dart:152:        'mp4' => 'm4a',
+  lib\core\services\youtube_download_service.dart:153:        final other => other,
+  lib\core\services\youtube_download_service.dart:154:      };
+  lib\core\services\youtube_download_service.dart:200:      sink = null;
+  lib\core\services\youtube_download_service.dart:201:
+> lib\core\services\youtube_download_service.dart:202:      if (isCancelled()) throw const DownloadCancelledException();
+  lib\core\services\youtube_download_service.dart:203:      await tempFile.rename(finalPath);
+  lib\core\services\youtube_download_service.dart:204:      tempFile = null;
+  lib\core\services\youtube_download_service.dart:205:
+  lib\core\services\youtube_download_service.dart:206:      var location = finalPath;
+  lib\core\services\youtube_download_service.dart:207:      var storage = ImportStorageLocation.private;
+  lib\core\services\youtube_download_service.dart:218:            final leftover = File(finalPath);
+  lib\core\services\youtube_download_service.dart:219:            if (await leftover.exists()) await leftover.delete();
+> lib\core\services\youtube_download_service.dart:220:          } catch (_) {
+  lib\core\services\youtube_download_service.dart:221:            // Best-effort cleanup; the MediaStore copy is already safe.
+  lib\core\services\youtube_download_service.dart:222:          }
+  lib\core\services\youtube_download_service.dart:223:        }
+  lib\core\services\youtube_download_service.dart:224:      }
+  lib\core\services\youtube_download_service.dart:225:
+> lib\core\services\youtube_download_service.dart:226:      return DownloadedAudio(
+  lib\core\services\youtube_download_service.dart:227:        filePath: location,
+  lib\core\services\youtube_download_service.dart:228:        title: title,
+  lib\core\services\youtube_download_service.dart:229:        artist: artist,
+  lib\core\services\youtube_download_service.dart:230:        durationMs: durationMs,
+  lib\core\services\youtube_download_service.dart:231:        extension: extension,
+  lib\core\services\youtube_download_service.dart:233:        mediaStoreUri: mediaStoreUri,
+  lib\core\services\youtube_download_service.dart:234:      );
+> lib\core\services\youtube_download_service.dart:235:    } on DownloadCancelledException {
+  lib\core\services\youtube_download_service.dart:236:      await _cleanup(sink, tempFile);
+  lib\core\services\youtube_download_service.dart:237:      rethrow;
+> lib\core\services\youtube_download_service.dart:238:    } on DownloadException {
+  lib\core\services\youtube_download_service.dart:239:      await _cleanup(sink, tempFile);
+  lib\core\services\youtube_download_service.dart:240:      rethrow;
+> lib\core\services\youtube_download_service.dart:241:    } on YoutubeExplodeException catch (e) {
+  lib\core\services\youtube_download_service.dart:242:      await _cleanup(sink, tempFile);
+> lib\core\services\youtube_download_service.dart:243:      throw DownloadException(
+  lib\core\services\youtube_download_service.dart:244:        _youtubeErrorMessage(e),
+> lib\core\services\youtube_download_service.dart:245:        debugError: e.toString(),
+  lib\core\services\youtube_download_service.dart:246:      );
+> lib\core\services\youtube_download_service.dart:247:    } on TimeoutException catch (e) {
+  lib\core\services\youtube_download_service.dart:248:      await _cleanup(sink, tempFile);
+> lib\core\services\youtube_download_service.dart:249:      throw DownloadException('انتهت مهلة الاتصال', debugError: e.toString());
+> lib\core\services\youtube_download_service.dart:250:    } on SocketException catch (e) {
+  lib\core\services\youtube_download_service.dart:251:      await _cleanup(sink, tempFile);
+> lib\core\services\youtube_download_service.dart:252:      throw DownloadException(
+  lib\core\services\youtube_download_service.dart:253:        'لا يوجد اتصال بالإنترنت',
+> lib\core\services\youtube_download_service.dart:254:        debugError: e.toString(),
+  lib\core\services\youtube_download_service.dart:255:      );
+> lib\core\services\youtube_download_service.dart:256:    } catch (e) {
+  lib\core\services\youtube_download_service.dart:257:      await _cleanup(sink, tempFile);
+> lib\core\services\youtube_download_service.dart:258:      throw DownloadException(
+  lib\core\services\youtube_download_service.dart:259:        _genericErrorMessage(e),
+> lib\core\services\youtube_download_service.dart:260:        debugError: e.toString(),
+  lib\core\services\youtube_download_service.dart:261:      );
+  lib\core\services\youtube_download_service.dart:262:    }
+  lib\core\services\youtube_download_service.dart:263:  }
+  lib\core\services\youtube_download_service.dart:264:
+  lib\core\services\youtube_download_service.dart:265:  @override
+  lib\core\services\youtube_download_service.dart:276:        await file.delete();
+  lib\core\services\youtube_download_service.dart:277:      }
+> lib\core\services\youtube_download_service.dart:278:    } catch (_) {
+  lib\core\services\youtube_download_service.dart:279:      // Deleting is best-effort; the history entry is still removed.
+  lib\core\services\youtube_download_service.dart:280:    }
+  lib\core\services\youtube_download_service.dart:281:  }
+  lib\core\services\youtube_download_service.dart:282:
+  lib\core\services\youtube_download_service.dart:283:  @override
+  lib\core\services\youtube_download_service.dart:288:        await _ensureMediaStore();
+  lib\core\services\youtube_download_service.dart:289:        return await MediaStore().isFileUriExist(uriString: location);
+> lib\core\services\youtube_download_service.dart:290:      } catch (_) {
+  lib\core\services\youtube_download_service.dart:291:        // Cannot verify: keep the track rather than hide a valid one.
+  lib\core\services\youtube_download_service.dart:292:        return true;
+  lib\core\services\youtube_download_service.dart:293:      }
+  lib\core\services\youtube_download_service.dart:294:    }
+  lib\core\services\youtube_download_service.dart:295:    return File(location).existsSync();
+  lib\core\services\youtube_download_service.dart:297:
+  lib\core\services\youtube_download_service.dart:298:  /// Checks the volume that will receive the file and fails the job before 
+any
+> lib\core\services\youtube_download_service.dart:299:  /// bytes are downloaded when free space is below 120% of the estimate.
+  lib\core\services\youtube_download_service.dart:300:  Future<void> _ensureFreeSpace({
+  lib\core\services\youtube_download_service.dart:301:    required int? estimatedBytes,
+  lib\core\services\youtube_download_service.dart:302:    required bool shared,
+  lib\core\services\youtube_download_service.dart:303:  }) async {
+  lib\core\services\youtube_download_service.dart:304:    if (estimatedBytes == null || estimatedBytes <= 0) return;
+  lib\core\services\youtube_download_service.dart:313:      final freeBytes = freeMb * 1024 * 1024;
+  lib\core\services\youtube_download_service.dart:314:      if (freeBytes < estimatedBytes * 1.2) {
+> lib\core\services\youtube_download_service.dart:315:        throw const DownloadException('المساحة غير كافية');
+  lib\core\services\youtube_download_service.dart:316:      }
+> lib\core\services\youtube_download_service.dart:317:    } on DownloadException {
+  lib\core\services\youtube_download_service.dart:318:      rethrow;
+> lib\core\services\youtube_download_service.dart:319:    } catch (_) {
+  lib\core\services\youtube_download_service.dart:320:      // Space unknown: skip the check silently rather than block the import.
+  lib\core\services\youtube_download_service.dart:321:    }
+  lib\core\services\youtube_download_service.dart:322:  }
+  lib\core\services\youtube_download_service.dart:323:
+  lib\core\services\youtube_download_service.dart:324:  /// Copies [filePath] into `Music/Voxa/` through MediaStore.
+  lib\core\services\youtube_download_service.dart:348:      try {
+  lib\core\services\youtube_download_service.dart:349:        path = await MediaStore().getFilePathFromUri(uriString: uri);
+> lib\core\services\youtube_download_service.dart:350:      } catch (_) {
+  lib\core\services\youtube_download_service.dart:351:        // URI-only entry: playback still works through content://.
+  lib\core\services\youtube_download_service.dart:352:      }
+  lib\core\services\youtube_download_service.dart:353:      return (location: path ?? uri, uri: uri);
+> lib\core\services\youtube_download_service.dart:354:    } catch (_) {
+  lib\core\services\youtube_download_service.dart:355:      return null;
+  lib\core\services\youtube_download_service.dart:356:    }
+  lib\core\services\youtube_download_service.dart:357:  }
+  lib\core\services\youtube_download_service.dart:358:
+  lib\core\services\youtube_download_service.dart:359:  Future<void> _ensureMediaStore() async {
+  lib\core\services\youtube_download_service.dart:365:
+  lib\core\services\youtube_download_service.dart:366:  /// Maps extractor failures to short Arabic messages.
+> lib\core\services\youtube_download_service.dart:367:  static String _youtubeErrorMessage(YoutubeExplodeException error) {
+  lib\core\services\youtube_download_service.dart:368:    final text = '${error.message} ${error.runtimeType}'.toLowerCase();
+  lib\core\services\youtube_download_service.dart:369:    if (text.contains('ongoing live stream') ||
+  lib\core\services\youtube_download_service.dart:370:        text.contains('premiere') ||
+  lib\core\services\youtube_download_service.dart:371:        text.contains('is live')) {
+  lib\core\services\youtube_download_service.dart:372:      return 'البث المباشر غير مدعوم';
+  lib\core\services\youtube_download_service.dart:418:    var received = 0;
+  lib\core\services\youtube_download_service.dart:419:    await for (final chunk in source) {
+> lib\core\services\youtube_download_service.dart:420:      if (isCancelled()) throw const DownloadCancelledException();
+  lib\core\services\youtube_download_service.dart:421:      received += chunk.length;
+  lib\core\services\youtube_download_service.dart:422:      onProgress(received, totalBytes);
+  lib\core\services\youtube_download_service.dart:423:      yield chunk;
+  lib\core\services\youtube_download_service.dart:424:    }
+  lib\core\services\youtube_download_service.dart:425:  }
+  lib\core\services\youtube_download_service.dart:437:    try {
+  lib\core\services\youtube_download_service.dart:438:      await sink?.close();
+> lib\core\services\youtube_download_service.dart:439:    } catch (_) {}
+  lib\core\services\youtube_download_service.dart:440:    try {
+  lib\core\services\youtube_download_service.dart:441:      if (tempFile != null && await tempFile.exists()) {
+  lib\core\services\youtube_download_service.dart:442:        await tempFile.delete();
+  lib\core\services\youtube_download_service.dart:443:      }
+> lib\core\services\youtube_download_service.dart:444:    } catch (_) {}
+  lib\core\services\youtube_download_service.dart:445:  }
+  lib\core\services\youtube_download_service.dart:446:
+  lib\core\services\youtube_download_service.dart:447:  static String _join(String directory, String name) =>
+  lib\core\services\youtube_download_service.dart:448:      '$directory${Platform.pathSeparator}$name';
+  lib\core\services\youtube_download_service.dart:449:
+  lib\providers\import_provider.dart:6:import '../core/services/network_info.dart';
+  lib\providers\import_provider.dart:7:import '../core/services/storage_service.dart';
+> lib\providers\import_provider.dart:8:import '../core/services/youtube_download_service.dart';
+  lib\providers\import_provider.dart:9:import '../core/services/youtube_url_utils.dart';
+  lib\providers\import_provider.dart:10:
+  lib\providers\import_provider.dart:11:/// Lifecycle of a single import job.
+  lib\providers\import_provider.dart:12:enum ImportStatus {
+  lib\providers\import_provider.dart:13:  queued,
+  lib\providers\import_provider.dart:14:  resolving,
+> lib\providers\import_provider.dart:15:  downloading,
+  lib\providers\import_provider.dart:16:  processing,
+  lib\providers\import_provider.dart:17:  completed,
+  lib\providers\import_provider.dart:18:  failed,
+  lib\providers\import_provider.dart:19:  cancelled,
+  lib\providers\import_provider.dart:20:}
+  lib\providers\import_provider.dart:24:  started,
+  lib\providers\import_provider.dart:25:  invalid,
+> lib\providers\import_provider.dart:26:  alreadyDownloaded,
+  lib\providers\import_provider.dart:27:  alreadyInProgress,
+  lib\providers\import_provider.dart:28:}
+  lib\providers\import_provider.dart:29:
+  lib\providers\import_provider.dart:30:/// Why an import did or did not start, plus an Arabic message for the UI.
+  lib\providers\import_provider.dart:31:class ImportStartResult {
+  lib\providers\import_provider.dart:54:
+  lib\providers\import_provider.dart:55:  /// Playable location: a filesystem path, or a `content://` MediaStore URI
+> lib\providers\import_provider.dart:56:  /// when no path could be resolved.
+  lib\providers\import_provider.dart:57:  String? filePath;
+  lib\providers\import_provider.dart:58:  String? extension;
+  lib\providers\import_provider.dart:59:
+  lib\providers\import_provider.dart:60:  /// `shared` (Music/Voxa via MediaStore) or `private` (app documents).
+  lib\providers\import_provider.dart:61:  String? storageLocation;
+  lib\providers\import_provider.dart:72:  int? totalBytes;
+  lib\providers\import_provider.dart:73:
+> lib\providers\import_provider.dart:74:  /// User-facing Arabic error; [debugError] keeps the technical cause.
+  lib\providers\import_provider.dart:75:  String? error;
+> lib\providers\import_provider.dart:76:  String? debugError;
+  lib\providers\import_provider.dart:77:  DateTime? completedAt;
+  lib\providers\import_provider.dart:78:
+  lib\providers\import_provider.dart:79:  ImportJob({
+  lib\providers\import_provider.dart:80:    required this.id,
+  lib\providers\import_provider.dart:81:    required this.sourceUrl,
+  lib\providers\import_provider.dart:95:    this.totalBytes,
+  lib\providers\import_provider.dart:96:    this.error,
+> lib\providers\import_provider.dart:97:    this.debugError,
+  lib\providers\import_provider.dart:98:    this.completedAt,
+  lib\providers\import_provider.dart:99:  });
+  lib\providers\import_provider.dart:100:
+  lib\providers\import_provider.dart:101:  bool get isActive =>
+  lib\providers\import_provider.dart:102:      status == ImportStatus.queued ||
+  lib\providers\import_provider.dart:103:      status == ImportStatus.resolving ||
+> lib\providers\import_provider.dart:104:      status == ImportStatus.downloading ||
+  lib\providers\import_provider.dart:105:      status == ImportStatus.processing;
+  lib\providers\import_provider.dart:106:
+  lib\providers\import_provider.dart:107:  bool get isCompleted => status == ImportStatus.completed;
+  lib\providers\import_provider.dart:108:  bool get canRetry =>
+  lib\providers\import_provider.dart:109:      status == ImportStatus.failed || status == ImportStatus.cancelled;
+  lib\providers\import_provider.dart:134:    'totalBytes': totalBytes,
+  lib\providers\import_provider.dart:135:    'error': error,
+> lib\providers\import_provider.dart:136:    'debugError': debugError,
+  lib\providers\import_provider.dart:137:    'completedAt': completedAt?.millisecondsSinceEpoch,
+  lib\providers\import_provider.dart:138:  };
+  lib\providers\import_provider.dart:139:
+  lib\providers\import_provider.dart:140:  factory ImportJob.fromMap(Map<String, dynamic> m) {
+  lib\providers\import_provider.dart:141:    final statusName = (m['status'] ?? '').toString();
+  lib\providers\import_provider.dart:166:      totalBytes: (m['totalBytes'] as num?)?.toInt(),
+  lib\providers\import_provider.dart:167:      error: m['error'] as String?,
+> lib\providers\import_provider.dart:168:      debugError: m['debugError'] as String?,
+  lib\providers\import_provider.dart:169:      completedAt: m['completedAt'] == null
+  lib\providers\import_provider.dart:170:          ? null
+  lib\providers\import_provider.dart:171:          : DateTime.fromMillisecondsSinceEpoch(
+  lib\providers\import_provider.dart:172:              (m['completedAt'] as num).toInt(),
+  lib\providers\import_provider.dart:173:            ),
+  lib\providers\import_provider.dart:178:/// State for the YouTube import center.
+  lib\providers\import_provider.dart:179:///
+> lib\providers\import_provider.dart:180:/// Downloads run sequentially (`queued -> resolving -> downloading ->
+  lib\providers\import_provider.dart:181:/// processing -> completed`), progress notifications are coalesced, and job
+  lib\providers\import_provider.dart:182:/// history is persisted in SharedPreferences through [StorageService].
+  lib\providers\import_provider.dart:183:class ImportProvider extends ChangeNotifier {
+  lib\providers\import_provider.dart:184:  final StorageService _storage;
+> lib\providers\import_provider.dart:185:  final YouTubeDownloader _downloader;
+  lib\providers\import_provider.dart:186:  final ImportNotifications _notifications;
+  lib\providers\import_provider.dart:187:  final NetworkInfo? networkInfo;
+  lib\providers\import_provider.dart:188:  final bool Function() _saveToSharedMusic;
+  lib\providers\import_provider.dart:189:  final Duration progressInterval;
+  lib\providers\import_provider.dart:190:
+  lib\providers\import_provider.dart:191:  ImportProvider(
+  lib\providers\import_provider.dart:192:    this._storage,
+> lib\providers\import_provider.dart:193:    this._downloader, {
+  lib\providers\import_provider.dart:194:    this.progressInterval = const Duration(milliseconds: 200),
+  lib\providers\import_provider.dart:195:    ImportNotifications? notifications,
+  lib\providers\import_provider.dart:196:    this.networkInfo,
+  lib\providers\import_provider.dart:197:    bool Function()? saveToSharedMusic,
+  lib\providers\import_provider.dart:198:  }) : _notifications = notifications ?? NoopImportNotifications(),
+  lib\providers\import_provider.dart:220:  String? highlightedJobId;
+  lib\providers\import_provider.dart:221:
+> lib\providers\import_provider.dart:222:  /// True while the UI must ask whether downloading on mobile data is OK.
+  lib\providers\import_provider.dart:223:  bool mobileDataPromptActive = false;
+  lib\providers\import_provider.dart:224:  String? mobileDataPromptJobId;
+  lib\providers\import_provider.dart:225:
+  lib\providers\import_provider.dart:226:  final List<String> _queue = [];
+  lib\providers\import_provider.dart:227:  final Map<String, bool> _cancelFlags = {};
+  lib\providers\import_provider.dart:260:        // A share import may already have started while history was loading.
+  lib\providers\import_provider.dart:261:        if (!knownIds.contains(job.id)) restored.add(job);
+> lib\providers\import_provider.dart:262:      } catch (_) {
+  lib\providers\import_provider.dart:263:        // Skip malformed records instead of breaking the whole history.
+  lib\providers\import_provider.dart:264:      }
+  lib\providers\import_provider.dart:265:    }
+  lib\providers\import_provider.dart:266:    var changed = false;
+  lib\providers\import_provider.dart:267:    final missing = <String>[];
+  lib\providers\import_provider.dart:277:        final location = job.filePath;
+  lib\providers\import_provider.dart:278:        final exists =
+> lib\providers\import_provider.dart:279:            location != null && await _downloader.fileExists(location);
+  lib\providers\import_provider.dart:280:        if (!exists) {
+  lib\providers\import_provider.dart:281:          job
+  lib\providers\import_provider.dart:282:            ..previousPath = location
+  lib\providers\import_provider.dart:283:            ..status = ImportStatus.failed
+  lib\providers\import_provider.dart:284:            ..error = 'الملف المحذوف'
+> lib\providers\import_provider.dart:285:            ..debugError = 'missing file: $location'
+  lib\providers\import_provider.dart:286:            ..progress = null
+  lib\providers\import_provider.dart:287:            ..completedAt = DateTime.now();
+  lib\providers\import_provider.dart:288:          changed = true;
+  lib\providers\import_provider.dart:289:          if (location != null) missing.add(location);
+  lib\providers\import_provider.dart:290:        }
+  lib\providers\import_provider.dart:299:        try {
+  lib\providers\import_provider.dart:300:          await callback(location);
+> lib\providers\import_provider.dart:301:        } catch (_) {
+  lib\providers\import_provider.dart:302:          // Library cleanup is best-effort; the job is already marked failed.
+  lib\providers\import_provider.dart:303:        }
+  lib\providers\import_provider.dart:304:      }
+  lib\providers\import_provider.dart:305:    }
+  lib\providers\import_provider.dart:306:  }
+  lib\providers\import_provider.dart:315:  /// Validates [rawInput] and queues a new import job.
+  lib\providers\import_provider.dart:316:  ///
+> lib\providers\import_provider.dart:317:  /// [allowDuplicate] is used by the explicit "download again" action after
+  lib\providers\import_provider.dart:318:  /// the user confirms. Active jobs are always rejected.
+  lib\providers\import_provider.dart:319:  ImportStartResult startImport(
+  lib\providers\import_provider.dart:320:    String rawInput, {
+  lib\providers\import_provider.dart:321:    bool allowDuplicate = false,
+  lib\providers\import_provider.dart:322:  }) {
+  lib\providers\import_provider.dart:339:    }
+  lib\providers\import_provider.dart:340:
+> lib\providers\import_provider.dart:341:    // Active jobs always block, even for an explicit "download again".
+  lib\providers\import_provider.dart:342:    final active = _findByVideoId(videoId, (j) => j.isActive);
+  lib\providers\import_provider.dart:343:    if (active != null) {
+  lib\providers\import_provider.dart:344:      highlightedJobId = active.id;
+  lib\providers\import_provider.dart:345:      notifyListeners();
+  lib\providers\import_provider.dart:346:      return ImportStartResult(
+  lib\providers\import_provider.dart:359:        notifyListeners();
+  lib\providers\import_provider.dart:360:        return ImportStartResult(
+> lib\providers\import_provider.dart:361:          ImportStartStatus.alreadyDownloaded,
+  lib\providers\import_provider.dart:362:          message: 'سبق تنزيل هذا الفيديو.',
+  lib\providers\import_provider.dart:363:          job: completed,
+  lib\providers\import_provider.dart:364:        );
+  lib\providers\import_provider.dart:365:      }
+  lib\providers\import_provider.dart:366:      // Failed/cancelled entries never block a fresh attempt.
+  lib\providers\import_provider.dart:382:  }
+  lib\providers\import_provider.dart:383:
+> lib\providers\import_provider.dart:384:  /// Resolves the mobile-data question shown by the Import Center.
+> lib\providers\import_provider.dart:385:  void resolveMobileDataPrompt(bool allow) {
+  lib\providers\import_provider.dart:386:    final completer = _mobileDataCompleter;
+  lib\providers\import_provider.dart:387:    if (completer == null || completer.isCompleted) return;
+  lib\providers\import_provider.dart:388:    completer.complete(allow);
+  lib\providers\import_provider.dart:389:  }
+  lib\providers\import_provider.dart:390:
+> lib\providers\import_provider.dart:391:  /// Cancels an active job. Partial files are removed by the downloader.
+  lib\providers\import_provider.dart:392:  Future<void> cancel(String id) async {
+  lib\providers\import_provider.dart:393:    final job = byId(id);
+  lib\providers\import_provider.dart:394:    if (job == null || !job.isActive) return;
+  lib\providers\import_provider.dart:395:    _cancelFlags[id] = true;
+  lib\providers\import_provider.dart:396:    _queue.remove(id);
+  lib\providers\import_provider.dart:397:    _finish(job, ImportStatus.cancelled);
+  lib\providers\import_provider.dart:398:    final path = job.filePath;
+> lib\providers\import_provider.dart:399:    if (path != null) await _downloader.deleteFile(path);
+  lib\providers\import_provider.dart:400:  }
+  lib\providers\import_provider.dart:401:
+  lib\providers\import_provider.dart:402:  /// Re-queues a failed or cancelled job.
+  lib\providers\import_provider.dart:403:  void retry(String id) {
+  lib\providers\import_provider.dart:404:    final job = byId(id);
+  lib\providers\import_provider.dart:405:    if (job == null || job.isActive) return;
+  lib\providers\import_provider.dart:406:    final oldPath = job.filePath;
+> lib\providers\import_provider.dart:407:    if (oldPath != null) unawaited(_downloader.deleteFile(oldPath));
+  lib\providers\import_provider.dart:408:    job
+  lib\providers\import_provider.dart:409:      ..status = ImportStatus.queued
+  lib\providers\import_provider.dart:410:      ..progress = null
+  lib\providers\import_provider.dart:411:      ..bytesReceived = 0
+  lib\providers\import_provider.dart:412:      ..totalBytes = null
+  lib\providers\import_provider.dart:413:      ..error = null
+> lib\providers\import_provider.dart:414:      ..debugError = null
+  lib\providers\import_provider.dart:415:      ..filePath = null
+  lib\providers\import_provider.dart:416:      ..extension = null
+  lib\providers\import_provider.dart:417:      ..storageLocation = null
+  lib\providers\import_provider.dart:418:      ..mediaStoreUri = null
+  lib\providers\import_provider.dart:419:      ..previousPath = null
+  lib\providers\import_provider.dart:420:      ..completedAt = null;
+  lib\providers\import_provider.dart:421:    _cancelFlags.remove(id);
+> lib\providers\import_provider.dart:422:    // Invalidate any callback from a previous cancelled download attempt.
+  lib\providers\import_provider.dart:423:    _runTokens[id] = (_runTokens[id] ?? 0) + 1;
+  lib\providers\import_provider.dart:424:    if (!_queue.contains(id)) _queue.add(id);
+  lib\providers\import_provider.dart:425:    _persist();
+  lib\providers\import_provider.dart:426:    notifyListeners();
+  lib\providers\import_provider.dart:427:    unawaited(_pump());
+  lib\providers\import_provider.dart:428:  }
+  lib\providers\import_provider.dart:429:
+> lib\providers\import_provider.dart:430:  /// Removes a job from history and deletes its downloaded file(s).
+  lib\providers\import_provider.dart:431:  Future<void> deleteJob(String id) async {
+  lib\providers\import_provider.dart:432:    var job = byId(id);
+  lib\providers\import_provider.dart:433:    if (job == null) return;
+  lib\providers\import_provider.dart:434:    if (job.isActive) {
+  lib\providers\import_provider.dart:435:      await cancel(id);
+  lib\providers\import_provider.dart:445:    notifyListeners();
+  lib\providers\import_provider.dart:446:    for (final location in locations) {
+> lib\providers\import_provider.dart:447:      await _downloader.deleteFile(location);
+  lib\providers\import_provider.dart:448:    }
+  lib\providers\import_provider.dart:449:  }
+  lib\providers\import_provider.dart:450:
+  lib\providers\import_provider.dart:451:  /// Waits for pending history writes (useful in tests).
+  lib\providers\import_provider.dart:452:  Future<void> flush() => _saveChain;
+  lib\providers\import_provider.dart:489:      ..status = ImportStatus.resolving
+  lib\providers\import_provider.dart:490:      ..error = null
+> lib\providers\import_provider.dart:491:      ..debugError = null
+  lib\providers\import_provider.dart:492:      ..completedAt = null
+  lib\providers\import_provider.dart:493:      ..progress = null
+  lib\providers\import_provider.dart:494:      ..bytesReceived = 0
+  lib\providers\import_provider.dart:495:      ..totalBytes = null;
+  lib\providers\import_provider.dart:496:    notifyListeners();
+  lib\providers\import_provider.dart:508:      }
+  lib\providers\import_provider.dart:509:
+> lib\providers\import_provider.dart:510:      final result = await _downloader.download(
+  lib\providers\import_provider.dart:511:        job.sourceUrl,
+  lib\providers\import_provider.dart:512:        jobId: job.id,
+  lib\providers\import_provider.dart:513:        saveToShared: _saveToSharedMusic(),
+  lib\providers\import_provider.dart:514:        onMetadata: (metadata) {
+  lib\providers\import_provider.dart:515:          if (stale() || job.status == ImportStatus.cancelled) return;
+  lib\providers\import_provider.dart:523:        onProgress: (received, total) {
+  lib\providers\import_provider.dart:524:          if (stale() || job.status == ImportStatus.cancelled) return;
+> lib\providers\import_provider.dart:525:          final enteredDownloading = job.status == ImportStatus.resolving;
+  lib\providers\import_provider.dart:526:          job
+  lib\providers\import_provider.dart:527:            ..bytesReceived = received
+  lib\providers\import_provider.dart:528:            ..totalBytes = total
+  lib\providers\import_provider.dart:529:            ..progress = (total != null && total > 0)
+  lib\providers\import_provider.dart:530:                ? (received / total).clamp(0.0, 1.0).toDouble()
+  lib\providers\import_provider.dart:531:                : null
+> lib\providers\import_provider.dart:532:            ..status = ImportStatus.downloading;
+> lib\providers\import_provider.dart:533:          if (enteredDownloading) {
+  lib\providers\import_provider.dart:534:            _cancelProgressTimer();
+  lib\providers\import_provider.dart:535:            notifyListeners();
+  lib\providers\import_provider.dart:536:            _updateNotification();
+  lib\providers\import_provider.dart:537:          } else {
+  lib\providers\import_provider.dart:538:            _scheduleProgressNotify();
+  lib\providers\import_provider.dart:543:
+  lib\providers\import_provider.dart:544:      if (stale()) {
+> lib\providers\import_provider.dart:545:        await _downloader.deleteFile(result.filePath);
+  lib\providers\import_provider.dart:546:        return;
+  lib\providers\import_provider.dart:547:      }
+  lib\providers\import_provider.dart:548:      if (job.status == ImportStatus.cancelled ||
+  lib\providers\import_provider.dart:549:          _cancelFlags[job.id] == true) {
+> lib\providers\import_provider.dart:550:        await _downloader.deleteFile(result.filePath);
+  lib\providers\import_provider.dart:551:        return;
+  lib\providers\import_provider.dart:552:      }
+  lib\providers\import_provider.dart:553:
+  lib\providers\import_provider.dart:554:      job
+  lib\providers\import_provider.dart:555:        ..filePath = result.filePath
+  lib\providers\import_provider.dart:570:      _persist();
+  lib\providers\import_provider.dart:571:      notifyListeners();
+> lib\providers\import_provider.dart:572:    } on DownloadCancelledException {
+  lib\providers\import_provider.dart:573:      if (!stale() && job.status != ImportStatus.cancelled) {
+  lib\providers\import_provider.dart:574:        _finish(job, ImportStatus.cancelled);
+  lib\providers\import_provider.dart:575:      }
+> lib\providers\import_provider.dart:576:    } on DownloadException catch (e) {
+  lib\providers\import_provider.dart:577:      if (!stale() && job.status != ImportStatus.cancelled) {
+  lib\providers\import_provider.dart:578:        _finish(
+  lib\providers\import_provider.dart:579:          job,
+  lib\providers\import_provider.dart:580:          ImportStatus.failed,
+  lib\providers\import_provider.dart:581:          error: e.message,
+> lib\providers\import_provider.dart:582:          debugError: e.debugError,
+  lib\providers\import_provider.dart:583:        );
+  lib\providers\import_provider.dart:584:      }
+> lib\providers\import_provider.dart:585:    } on TimeoutException catch (e) {
+  lib\providers\import_provider.dart:586:      if (!stale() && job.status != ImportStatus.cancelled) {
+  lib\providers\import_provider.dart:587:        _finish(
+  lib\providers\import_provider.dart:588:          job,
+  lib\providers\import_provider.dart:589:          ImportStatus.failed,
+  lib\providers\import_provider.dart:590:          error: 'انتهت مهلة الاتصال',
+> lib\providers\import_provider.dart:591:          debugError: e.toString(),
+  lib\providers\import_provider.dart:592:        );
+  lib\providers\import_provider.dart:593:      }
+> lib\providers\import_provider.dart:594:    } catch (e) {
+  lib\providers\import_provider.dart:595:      if (!stale() && job.status != ImportStatus.cancelled) {
+  lib\providers\import_provider.dart:596:        _finish(
+  lib\providers\import_provider.dart:597:          job,
+  lib\providers\import_provider.dart:598:          ImportStatus.failed,
+  lib\providers\import_provider.dart:599:          error: _friendlyError(e),
+> lib\providers\import_provider.dart:600:          debugError: e.toString(),
+  lib\providers\import_provider.dart:601:        );
+  lib\providers\import_provider.dart:602:      }
+  lib\providers\import_provider.dart:603:    } finally {
+  lib\providers\import_provider.dart:604:      if (!stale()) _cancelFlags.remove(job.id);
+  lib\providers\import_provider.dart:605:      if (_currentJobId == job.id) _currentJobId = null;
+  lib\providers\import_provider.dart:614:    try {
+  lib\providers\import_provider.dart:615:      mobile = await network.isMobileData();
+> lib\providers\import_provider.dart:616:    } catch (_) {
+  lib\providers\import_provider.dart:617:      return true;
+  lib\providers\import_provider.dart:618:    }
+  lib\providers\import_provider.dart:619:    if (!mobile) return true;
+  lib\providers\import_provider.dart:620:
+  lib\providers\import_provider.dart:621:    mobileDataPromptActive = true;
+  lib\providers\import_provider.dart:636:    ImportStatus status, {
+  lib\providers\import_provider.dart:637:    String? error,
+> lib\providers\import_provider.dart:638:    String? debugError,
+  lib\providers\import_provider.dart:639:  }) {
+  lib\providers\import_provider.dart:640:    _cancelProgressTimer();
+  lib\providers\import_provider.dart:641:    job
+  lib\providers\import_provider.dart:642:      ..status = status
+  lib\providers\import_provider.dart:643:      ..error = error
+> lib\providers\import_provider.dart:644:      ..debugError = debugError
+  lib\providers\import_provider.dart:645:      ..completedAt = DateTime.now();
+  lib\providers\import_provider.dart:646:    if (status != ImportStatus.completed) job.progress = null;
+  lib\providers\import_provider.dart:647:    _persist();
+  lib\providers\import_provider.dart:648:    notifyListeners();
+  lib\providers\import_provider.dart:649:    _maybeStopNotification();
+  lib\providers\import_provider.dart:671:  String _notificationText(ImportJob job) {
+  lib\providers\import_provider.dart:672:    final progress = job.progress;
+> lib\providers\import_provider.dart:673:    if (progress != null && job.status == ImportStatus.downloading) {
+  lib\providers\import_provider.dart:674:      final percent = (progress * 100).clamp(0, 100).toStringAsFixed(0);
+  lib\providers\import_provider.dart:675:      return 'جارٍ التنزيل • $percent%';
+  lib\providers\import_provider.dart:676:    }
+  lib\providers\import_provider.dart:677:    if (job.status == ImportStatus.processing) return 'جارٍ المعالجة...';
+  lib\providers\import_provider.dart:678:    return 'جارٍ التنزيل...';
+  lib\providers\import_provider.dart:722:    _saveChain = _saveChain
+  lib\providers\import_provider.dart:723:        .then((_) => _storage.saveImportHistory(snapshot))
+> lib\providers\import_provider.dart:724:        .catchError((_) {});
+  lib\providers\import_provider.dart:725:  }
+  lib\providers\import_provider.dart:726:
+  lib\providers\import_provider.dart:727:  List<Map<String, dynamic>> _snapshot() {
+  lib\providers\import_provider.dart:728:    final out = <Map<String, dynamic>>[];
+  lib\providers\import_provider.dart:729:    var historyCount = 0;
+  lib\features\import\screens\import_center_screen.dart:114:  }
+  lib\features\import\screens\import_center_screen.dart:115:
+> lib\features\import\screens\import_center_screen.dart:116:  Future<void> _downloadAgain(ImportJob job) async {
+  lib\features\import\screens\import_center_screen.dart:117:    final confirmed = await showDialog<bool>(
+  lib\features\import\screens\import_center_screen.dart:118:      context: context,
+  lib\features\import\screens\import_center_screen.dart:119:      builder: (dialogContext) => AlertDialog(
+  lib\features\import\screens\import_center_screen.dart:120:        backgroundColor: AppColors.surfaceContainerHigh,
+  lib\features\import\screens\import_center_screen.dart:121:        title: const Text('تنزيل مجدداً'),
+  lib\features\import\screens\import_center_screen.dart:146:
+  lib\features\import\screens\import_center_screen.dart:147:  /// The provider pauses the queue until the user answers the 
+mobile-data
+> lib\features\import\screens\import_center_screen.dart:148:  /// question, so this dialog is the only way a download can proceed.
+  lib\features\import\screens\import_center_screen.dart:149:  void _maybeShowMobileDataDialog() {
+  lib\features\import\screens\import_center_screen.dart:150:    if (!_provider.mobileDataPromptActive || _mobileDataDialogOpen) 
+return;
+  lib\features\import\screens\import_center_screen.dart:151:    _mobileDataDialogOpen = true;
+  lib\features\import\screens\import_center_screen.dart:152:    WidgetsBinding.instance.addPostFrameCallback((_) async {
+  lib\features\import\screens\import_center_screen.dart:153:      if (!mounted) {
+  lib\features\import\screens\import_center_screen.dart:175:      );
+  lib\features\import\screens\import_center_screen.dart:176:      _mobileDataDialogOpen = false;
+> lib\features\import\screens\import_center_screen.dart:177:      _provider.resolveMobileDataPrompt(allow ?? false);
+  lib\features\import\screens\import_center_screen.dart:178:    });
+  lib\features\import\screens\import_center_screen.dart:179:  }
+  lib\features\import\screens\import_center_screen.dart:180:
+  lib\features\import\screens\import_center_screen.dart:181:  Future<void> _addToLibrary(ImportJob job) async {
+  lib\features\import\screens\import_center_screen.dart:182:    final path = job.filePath;
+  lib\features\import\screens\import_center_screen.dart:298:                child: FilledButton.icon(
+  lib\features\import\screens\import_center_screen.dart:299:                  onPressed: _submit,
+> lib\features\import\screens\import_center_screen.dart:300:                  icon: const Icon(Icons.download_rounded, size: 20),
+  lib\features\import\screens\import_center_screen.dart:301:                  label: const Text('استيراد الصوت'),
+  lib\features\import\screens\import_center_screen.dart:302:                  style: FilledButton.styleFrom(
+  lib\features\import\screens\import_center_screen.dart:303:                    backgroundColor: AppColors.primaryContainer,
+  lib\features\import\screens\import_center_screen.dart:304:                    foregroundColor: Colors.white,
+  lib\features\import\screens\import_center_screen.dart:305:                    padding: const EdgeInsets.symmetric(vertical: 14),
+  lib\features\import\screens\import_center_screen.dart:363:                  onAdd: () => _addToLibrary(job),
+  lib\features\import\screens\import_center_screen.dart:364:                  onRetry: () => provider.retry(job.id),
+> lib\features\import\screens\import_center_screen.dart:365:                  onDownloadAgain: () => _downloadAgain(job),
+  lib\features\import\screens\import_center_screen.dart:366:                  onDelete: () => _deleteHistory(job),
+  lib\features\import\screens\import_center_screen.dart:367:                ),
+  lib\features\import\screens\import_center_screen.dart:368:              ),
+  lib\features\import\screens\import_center_screen.dart:369:            ),
+  lib\features\import\screens\import_center_screen.dart:370:        ],
+  lib\features\import\screens\import_center_screen.dart:509:    final progress = job.progress;
+  lib\features\import\screens\import_center_screen.dart:510:    final indeterminate =
+> lib\features\import\screens\import_center_screen.dart:511:        job.status != ImportStatus.downloading || progress == null;
+  lib\features\import\screens\import_center_screen.dart:512:    final percent = progress == null
+  lib\features\import\screens\import_center_screen.dart:513:        ? null
+  lib\features\import\screens\import_center_screen.dart:514:        : '${(progress * 100).clamp(0, 100).toStringAsFixed(0)}%';
+  lib\features\import\screens\import_center_screen.dart:515:
+  lib\features\import\screens\import_center_screen.dart:516:    return Container(
+  lib\features\import\screens\import_center_screen.dart:535:                padding: EdgeInsets.only(top: 2),
+  lib\features\import\screens\import_center_screen.dart:536:                child: Icon(
+> lib\features\import\screens\import_center_screen.dart:537:                  Icons.downloading_rounded,
+  lib\features\import\screens\import_center_screen.dart:538:                  color: AppColors.primary,
+  lib\features\import\screens\import_center_screen.dart:539:                  size: 22,
+  lib\features\import\screens\import_center_screen.dart:540:                ),
+  lib\features\import\screens\import_center_screen.dart:541:              ),
+  lib\features\import\screens\import_center_screen.dart:542:              const SizedBox(width: 10),
+  lib\features\import\screens\import_center_screen.dart:629:  final VoidCallback onAdd;
+  lib\features\import\screens\import_center_screen.dart:630:  final VoidCallback onRetry;
+> lib\features\import\screens\import_center_screen.dart:631:  final VoidCallback onDownloadAgain;
+  lib\features\import\screens\import_center_screen.dart:632:  final VoidCallback onDelete;
+  lib\features\import\screens\import_center_screen.dart:633:
+  lib\features\import\screens\import_center_screen.dart:634:  const _HistoryJobCard({
+  lib\features\import\screens\import_center_screen.dart:635:    required this.job,
+  lib\features\import\screens\import_center_screen.dart:636:    required this.highlighted,
+  lib\features\import\screens\import_center_screen.dart:639:    required this.onAdd,
+  lib\features\import\screens\import_center_screen.dart:640:    required this.onRetry,
+> lib\features\import\screens\import_center_screen.dart:641:    required this.onDownloadAgain,
+  lib\features\import\screens\import_center_screen.dart:642:    required this.onDelete,
+  lib\features\import\screens\import_center_screen.dart:643:  });
+  lib\features\import\screens\import_center_screen.dart:644:
+  lib\features\import\screens\import_center_screen.dart:645:  @override
+  lib\features\import\screens\import_center_screen.dart:646:  Widget build(BuildContext context) {
+  lib\features\import\screens\import_center_screen.dart:819:                    if (job.isCompleted && job.filePath != null)
+  lib\features\import\screens\import_center_screen.dart:820:                      OutlinedButton.icon(
+> lib\features\import\screens\import_center_screen.dart:821:                        onPressed: onDownloadAgain,
+> lib\features\import\screens\import_center_screen.dart:822:                        icon: const Icon(Icons.download_rounded, size: 
+18),
+  lib\features\import\screens\import_center_screen.dart:823:                        label: const Text('تنزيل مجدداً'),
+  lib\features\import\screens\import_center_screen.dart:824:                        style: OutlinedButton.styleFrom(
+  lib\features\import\screens\import_center_screen.dart:825:                          foregroundColor: AppColors.primary,
+  lib\features\import\screens\import_center_screen.dart:826:                          side: const BorderSide(
+  lib\features\import\screens\import_center_screen.dart:827:                            color: AppColors.outlineVariant,
+  lib\features\import\screens\import_center_screen.dart:856:  ImportStatus.queued => 'في قائمة الانتظار',
+  lib\features\import\screens\import_center_screen.dart:857:  ImportStatus.resolving => 'جارٍ جلب معلومات الفيديو...',
+> lib\features\import\screens\import_center_screen.dart:858:  ImportStatus.downloading => 'جارٍ تنزيل الصوت...',
+  lib\features\import\screens\import_center_screen.dart:859:  ImportStatus.processing => 'جارٍ المعالجة...',
+  lib\features\import\screens\import_center_screen.dart:860:  ImportStatus.completed => 'اكتمل الاستيراد',
+  lib\features\import\screens\import_center_screen.dart:861:  ImportStatus.failed => 'فشل الاستيراد',
+  lib\features\import\screens\import_center_screen.dart:862:  ImportStatus.cancelled => 'أُلغي الاستيراد',
+  lib\features\import\screens\import_center_screen.dart:863:};
+
+

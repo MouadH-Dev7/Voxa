@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Voxa - Meter V colour hint (aqua on warm graphite)</title>
+  <rect width="1024" height="1024" fill="#141312"/>
+  <g transform="translate(160.00,156.75) scale(2.75)">
+    <path fill="#17E9C4" d="M 33.32,60 L 16,30 L 62.19,30 L 79.51,60 L 176.49,60 L 193.81,30 L 240,30 L 222.68,60 Z M 56.41,100 L 39.09,70 L 85.28,70 L 102.6,100 L 153.4,100 L 170.72,70 L 216.91,70 L 199.59,100 Z M 78.93,139 L 62.19,110 L 108.38,110 L 125.12,139 L 130.88,139 L 147.62,110 L 193.81,110 L 177.07,139 Z M 86.44,152 L 169.56,152 L 128,223.99 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,413 @@
+﻿
+12-20 20:39:20.514 23676 23676 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:20.639 23691 23691 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:21.158 23676 23738 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:21.861 23691 23799 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:21.893 23691 23799 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:22.179 23893 23893 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:23.850 23893 24033 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:23.865 23893 24033 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:27.449 24248 24248 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:39:33.323 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:39:33.321115] stage=resolving op=diagnostic_inspection_start
+12-20 20:39:33.740 23060 23426 I MeloYouTubeResolve: DIAG yt_init_ms=0 cold=false
+12-20 20:39:33.746 23060 23426 I MeloYouTubeResolve: DIAG yt_info_cache=miss reason=missing videoIdPresent=true
+12-20 20:39:36.817 24484 24484 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:40:06.324 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:06.301950] stage=resolving op=diagnostic_inspection_start
+12-20 20:40:06.414 23060 24861 I MeloYouTubeResolve: DIAG yt_init_ms=0 cold=false
+12-20 20:40:06.418 23060 24861 I MeloYouTubeResolve: DIAG yt_info_cache=miss reason=missing videoIdPresent=true
+12-20 20:40:06.949 23060 24396 I MeloYouTubeResolve: DIAG yt_verbose scope=resolve elapsed_ms=33138 line={"id": "mdRTFoWEif0", 
+"title": "Cold Winter Nights Are Here\u2026 Sleeping in My Truck Feels Lonely Now", "formats": [{"format_id": "sb3", "format_note": 
+"storyboard", "ext": "mhtml", "protocol": "mhtml", "acodec": "none
+12-20 20:40:07.078 23060 23426 I MeloYouTubeResolve: DIAG yt_get_info_ms=33329
+12-20 20:40:07.198 23060 23426 I MeloYouTubeResolve: DIAG yt_info_cache=write bytes=193118
+12-20 20:40:07.214 23060 23426 D MeloYouTubeResolve: YT_DLP: audio=10 video=23
+12-20 20:40:07.214 23060 23426 I MeloYouTubeResolve: DIAG yt_resolve_total_ms=33474 audio=10 video=23 cacheHit=false
+12-20 20:40:07.660 24872 24872 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:40:16.360 25163 25163 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:40:36.809 23060 24869 I MeloYouTubeResolve: DIAG yt_verbose scope=resolve elapsed_ms=30366 line={"id": "mdRTFoWEif0", 
+"title": "Cold Winter Nights Are Here\u2026 Sleeping in My Truck Feels Lonely Now", "formats": [{"format_id": "sb3", "format_note": 
+"storyboard", "ext": "mhtml", "protocol": "mhtml", "acodec": "none
+12-20 20:40:36.909 23060 24861 I MeloYouTubeResolve: DIAG yt_get_info_ms=30490
+12-20 20:40:36.914 23060 24861 I MeloYouTubeResolve: DIAG yt_info_cache=write bytes=193526
+12-20 20:40:36.930 23060 24861 D MeloYouTubeResolve: YT_DLP: audio=10 video=23
+12-20 20:40:36.930 23060 24861 I MeloYouTubeResolve: DIAG yt_resolve_total_ms=30516 audio=10 video=23 cacheHit=false
+12-20 20:40:36.958 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:36.958428] stage=resolving op=diagnostic_inspection_done
+12-20 20:40:37.093 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:37.092991] stage=resolving 
+op=diagnostic_format_picker_open
+12-20 20:40:37.101 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:37.101408] stage=resolving 
+op=diagnostic_format_picker_open
+12-20 20:40:39.444 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:39.443668] stage=resolving op=diagnostic_format_selected
+12-20 20:40:43.954 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:43.954096] stage=downloading op=diagnostic_first_byte
+12-20 20:40:50.160 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:50.160457] stage=downloading op=diagnostic_stream_done
+12-20 20:40:50.241 23060 24861 I MeloImportSave: video_save_target collection=Audio relativePath=Music/Voxa mimeType=audio/mp4 
+codePath=saveCompletedMediaToMediaStore
+12-20 20:40:50.632 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:50.631803] stage=saving op=diagnostic_verify_done
+12-20 20:40:50.656 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:50.656346] stage=indexing op=diagnostic_index_done
+12-20 20:40:51.618 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:51.617941] stage=resolving 
+op=diagnostic_format_picker_open
+12-20 20:40:57.340 25641 25641 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:40:57.929 25702 25702 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:40:58.850 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:58.849799] stage=resolving op=diagnostic_format_selected
+12-20 20:40:59.677 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:59.677372] stage=downloading 
+op=youtube_ytdlp_url_canonical
+12-20 20:40:59.686 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:40:59.686029] stage=downloading 
+op=youtube_ytdlp_primary_start
+12-20 20:40:59.704 23060 24861 I MeloYouTubeResolve: DIAG execute_info_json=hit branch=avc1_m4a_preferred age_ms=22793
+12-20 20:40:59.705 23060 24861 I MeloYouTubeResolve: YT_DLP: video execute start height=480 branch=avc1_m4a_preferred attempt=1 
+mode=info_json
+12-20 20:41:03.049 23060 25765 I MeloYouTubeResolve: DIAG execute_first_progress_ms=3343 mode=info_json branch=avc1_m4a_preferred
+12-20 20:41:15.629 23060 24861 I MeloYouTubeResolve: DIAG execute_total_ms=15924 mode=info_json branch=avc1_m4a_preferred
+12-20 20:41:15.631 23060 24861 I MeloYouTubeResolve: DIAG video_temp_outputs=.mp4:50124420B
+12-20 20:41:15.641 23060 24861 I MeloYouTubeResolve: DIAG selected_formats_merger=not_reported
+12-20 20:41:15.642 23060 24861 I MeloYouTubeResolve: YT_DLP: selected_output extension=mp4 bytes=50124420 
+reason=exact_merged_mp4_only
+12-20 20:41:15.687 23060 24861 I MeloYouTubeResolve: DIAG final_tracks count=2 tracks=video/avc:814760ms,audio/mp4a-latm:814812ms 
+hasVideo=true hasAac=true
+12-20 20:41:15.687 23060 24861 I MeloYouTubeResolve: YT_DLP: video execute complete bytes=50124420 extension=mp4
+12-20 20:41:15.687 23060 24861 I MeloYouTubeResolve: DIAG selected_selector_branch=avc1_m4a_preferred attempts=1 usedInfoJson=true
+12-20 20:41:15.733 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:41:15.733430] stage=downloading 
+op=youtube_ytdlp_selector_branch_used
+12-20 20:41:15.738 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:41:15.738792] stage=downloading 
+op=youtube_ytdlp_primary_done
+12-20 20:41:15.740 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:41:15.739996] stage=saving op=diagnostic_video_save_target
+12-20 20:41:15.752 23060 24861 I MeloImportSave: video_save_target collection=Video relativePath=Movies/Voxa mimeType=video/mp4 
+codePath=saveCompletedMediaToMediaStore
+12-20 20:41:16.127 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:41:16.127264] stage=saving op=diagnostic_video_saved
+12-20 20:41:16.128 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:41:16.128694] stage=saving op=diagnostic_verify_done
+12-20 20:41:16.139 23060 23060 I flutter : [Voxa_IMPORT] [2026-12-20T20:41:16.138861] stage=indexing op=diagnostic_index_done
+12-20 20:41:29.325 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.332 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.338 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.341 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.344 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.350 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.356 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.363 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:29.377 26134 26134 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.075 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.084 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.095 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.102 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.109 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.117 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.124 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.132 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:30.140 26158 26158 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:41:54.360 26461 26461 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:01.985 27276 27276 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.812 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.817 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.820 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.820 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.824 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.827 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.831 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.834 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.836 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.840 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.843 27372 27372 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.844 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.852 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.861 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.868 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.877 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.885 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:04.893 27370 27370 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:27.359 27491 27491 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:39.677 27570 27570 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:50.058 27812 27812 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:50.431 27846 27846 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:57.248 27970 27970 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:57.254 27970 27970 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:57.259 27970 27970 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:42:57.756 28045 28045 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:00.286 28107 28268 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:00.308 28107 28268 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:00.313 28242 28242 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:00.473 28107 28268 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:00.979  1170  1170 E Diag_Lib: diag: Diag_LSM_DeInit: invoked for pid: 1170
+12-20 20:43:24.845 28599 28599 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:25.333 28681 28681 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:41.970 28934 28934 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:43:57.898 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:43:57.896836] stage=resolving op=diagnostic_inspection_start
+12-20 20:43:58.375 28201 28586 I MeloYouTubeResolve: DIAG yt_init_ms=0 cold=false
+12-20 20:43:58.377 28201 28586 I MeloYouTubeResolve: DIAG yt_info_cache=miss reason=missing videoIdPresent=true
+12-20 20:44:26.751 28201 29247 I MeloYouTubeResolve: DIAG yt_verbose scope=resolve elapsed_ms=28265 line={"id": "MC8GOXWd1Dg", 
+"title": "\u0628\u0639\u062f \u0663 \u0633\u0646\u064a\u0646 \u0628\u0627\u0644\u0643\u0631\u0641\u0627\u0646\u2026 
+\u0642\u0631\u0628\u062a \u0623\u0648\u0644 \u0644\u064a\u0644\u0629 \u0628\u0628\
+12-20 20:44:26.778 28201 28586 I MeloYouTubeResolve: DIAG yt_get_info_ms=28399
+12-20 20:44:26.860 28201 28586 I MeloYouTubeResolve: DIAG yt_info_cache=write bytes=2369414
+12-20 20:44:26.925 28201 28586 D MeloYouTubeResolve: YT_DLP: audio=32 video=38
+12-20 20:44:26.925 28201 28586 I MeloYouTubeResolve: DIAG yt_resolve_total_ms=28549 audio=32 video=38 cacheHit=false
+12-20 20:44:27.005 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:44:27.005146] stage=resolving op=diagnostic_inspection_done
+12-20 20:44:27.123 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:44:27.123224] stage=resolving 
+op=diagnostic_format_picker_open
+12-20 20:44:27.125 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:44:27.125698] stage=resolving 
+op=diagnostic_format_picker_open
+12-20 20:44:54.658 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:44:54.657855] stage=resolving op=diagnostic_format_selected
+12-20 20:44:55.895 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:44:55.895073] stage=downloading op=diagnostic_first_byte
+12-20 20:45:10.312 29509 29509 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:45:27.398 29625 29625 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:45:27.410 29626 29626 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:45:29.396 29626 29857 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:45:29.417 29626 29857 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:45:33.778 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:45:33.778574] stage=downloading op=diagnostic_stream_done
+12-20 20:45:33.859 28201 29928 I MeloImportSave: video_save_target collection=Audio relativePath=Music/Voxa mimeType=audio/mp4 
+codePath=saveCompletedMediaToMediaStore
+12-20 20:45:34.142 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:45:34.142312] stage=saving op=diagnostic_verify_done
+12-20 20:45:34.152 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:45:34.152599] stage=indexing op=diagnostic_index_done
+12-20 20:45:35.777 30047 30047 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:45:35.828 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:45:35.828555] stage=resolving 
+op=diagnostic_format_picker_open
+12-20 20:46:11.991 30380 30380 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:12.304 30380 30406 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:12.317 30380 30406 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:12.687 30459 30459 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:13.490 30553 30553 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.859 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.861 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.863 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.866 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.869 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.871 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.872 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.876 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.879 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.885 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.885 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.888 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.891 30604 30604 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.893 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.899 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.906 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.913 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:14.920 30598 30598 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:15.755 30380 30432 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:22.908 30730 30730 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:46:23.073 30773 30773 D nativeloader: Extending system_exposed_libraries: libmisys_jni.xiaomi.so:libbinauralrenderer_wrappe
+r.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libxiaomi_modemdumpsdx55_jni.modem.so:libxiaomi_modemdump_jni.modem.so:libupdateprof.qti
+.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:liblistenjni.qti.so
+12-20 20:47:03.116 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:47:03.115669] stage=resolving op=diagnostic_format_selected
+12-20 20:47:03.920 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:47:03.919209] stage=downloading 
+op=youtube_ytdlp_url_canonical
+12-20 20:47:03.928 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:47:03.928810] stage=downloading 
+op=youtube_ytdlp_primary_start
+12-20 20:47:03.948 28201 30960 I MeloYouTubeResolve: DIAG execute_info_json=hit branch=avc1_m4a_preferred age_ms=157092
+12-20 20:47:03.949 28201 30960 I MeloYouTubeResolve: YT_DLP: video execute start height=480 branch=avc1_m4a_preferred attempt=1 
+mode=info_json
+12-20 20:47:07.276 28201 30964 I MeloYouTubeResolve: DIAG execute_first_progress_ms=3327 mode=info_json branch=avc1_m4a_preferred
+12-20 20:48:12.022 28201 30960 I MeloYouTubeResolve: DIAG execute_total_ms=68072 mode=info_json branch=avc1_m4a_preferred
+12-20 20:48:12.023 28201 30960 I MeloYouTubeResolve: DIAG video_temp_outputs=.mp4:188944511B
+12-20 20:48:12.033 28201 30960 I MeloYouTubeResolve: DIAG selected_formats_merger=not_reported
+12-20 20:48:12.034 28201 30960 I MeloYouTubeResolve: YT_DLP: selected_output extension=mp4 bytes=188944511 
+reason=exact_merged_mp4_only
+12-20 20:48:12.109 28201 30960 I MeloYouTubeResolve: DIAG final_tracks count=2 tracks=video/avc:2844592ms,audio/mp4a-latm:2844654ms 
+hasVideo=true hasAac=true
+12-20 20:48:12.109 28201 30960 I MeloYouTubeResolve: YT_DLP: video execute complete bytes=188944511 extension=mp4
+12-20 20:48:12.109 28201 30960 I MeloYouTubeResolve: DIAG selected_selector_branch=avc1_m4a_preferred attempts=1 usedInfoJson=true
+12-20 20:48:12.112 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:48:12.111923] stage=downloading 
+op=youtube_ytdlp_selector_branch_used
+12-20 20:48:12.114 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:48:12.114259] stage=downloading 
+op=youtube_ytdlp_primary_done
+12-20 20:48:12.115 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:48:12.115340] stage=saving op=diagnostic_video_save_target
+12-20 20:48:12.122 28201 30960 I MeloImportSave: video_save_target collection=Video relativePath=Movies/Voxa mimeType=video/mp4 
+codePath=saveCompletedMediaToMediaStore
+12-20 20:48:12.916 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:48:12.916677] stage=saving op=diagnostic_video_saved
+12-20 20:48:12.923 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:48:12.923582] stage=saving op=diagnostic_verify_done
+12-20 20:48:12.932 28201 28201 I flutter : [Voxa_IMPORT] [2026-12-20T20:48:12.932713] stage=indexing op=diagnostic_index_done
