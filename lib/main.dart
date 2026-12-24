@@ -50,7 +50,7 @@ Future<void> main() async {
       androidNotificationChannelName: 'تشغيل Voxa',
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,
-      androidNotificationIcon: 'mipmap/ic_launcher',
+      androidNotificationIcon: 'drawable/ic_stat_voxa',
     ),
   );
 
