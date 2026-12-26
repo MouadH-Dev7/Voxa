@@ -3,12 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:voxa/app/localization/localized_text.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../core/services/share_coordinator.dart';
 import '../../home/screens/home_shell.dart';
+import '../../import/screens/import_center_screen.dart';
 
-/// Launch screen: one flat surface, the flat brand mark centered and the
-/// wordmark. A single short entrance: the tile settles, the waveform bars
-/// rise one after another, then the wordmark rises into place. No loop.
+/// Launch screen: B2 aqua mark on a dark surface with the Voxa wordmark.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -24,58 +23,89 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _wordFade;
   late final Animation<Offset> _wordSlide;
   Timer? _timer;
+  bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
+    ShareIntentCoordinator.splashActive = true;
+    ShareIntentCoordinator.onSkipSplash = _goNextImmediate;
     _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 900),
     );
     _logoFade = CurvedAnimation(
       parent: _intro,
-      curve: const Interval(0, 0.35, curve: Curves.easeOut),
+      curve: const Interval(0, 0.45, curve: Curves.easeOut),
     );
     _logoScale = Tween<double>(begin: 0.96, end: 1).animate(
       CurvedAnimation(
         parent: _intro,
-        curve: const Interval(0, 0.45, curve: Curves.easeOutCubic),
+        curve: const Interval(0, 0.55, curve: Curves.easeOutCubic),
       ),
     );
     _wordFade = CurvedAnimation(
       parent: _intro,
-      curve: const Interval(0.42, 1, curve: Curves.easeOut),
+      curve: const Interval(0.35, 1, curve: Curves.easeOut),
     );
-    _wordSlide = Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero)
+    _wordSlide = Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero)
         .animate(
           CurvedAnimation(
             parent: _intro,
-            curve: const Interval(0.42, 1, curve: Curves.easeOutCubic),
+            curve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
           ),
         );
     _intro.forward();
-    _timer = Timer(const Duration(milliseconds: 2200), _goNext);
+    _timer = Timer(const Duration(milliseconds: 1800), _goNext);
   }
 
-  void _goNext() {
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
+  void _goNextImmediate() {
+    _timer?.cancel();
+    _goNext(skipAnimation: true);
+  }
+
+  void _goNext({bool skipAnimation = false}) {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    if (identical(ShareIntentCoordinator.onSkipSplash, _goNextImmediate)) {
+      ShareIntentCoordinator.splashActive = false;
+      ShareIntentCoordinator.onSkipSplash = null;
+    }
+    final openImport = ShareIntentCoordinator.consumePendingImportOpen();
+    final reduce =
+        skipAnimation || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    final navigator = Navigator.of(context);
+    navigator.pushReplacement(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 500),
+        transitionDuration: reduce
+            ? Duration.zero
+            : const Duration(milliseconds: 320),
         pageBuilder: (_, animation, _) => const HomeShell(),
         transitionsBuilder: (_, animation, _, child) {
+          if (reduce) return child;
           final curved = CurvedAnimation(
             parent: animation,
             curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
           );
           return FadeTransition(opacity: curved, child: child);
         },
       ),
     );
+    if (openImport) {
+      ShareIntentCoordinator.markImportRouteOpen(true);
+      navigator
+          .push(MaterialPageRoute<void>(builder: (_) => const ImportCenterScreen()))
+          .whenComplete(() => ShareIntentCoordinator.markImportRouteOpen(false));
+    }
   }
 
   @override
   void dispose() {
+    if (identical(ShareIntentCoordinator.onSkipSplash, _goNextImmediate)) {
+      ShareIntentCoordinator.splashActive = false;
+      ShareIntentCoordinator.onSkipSplash = null;
+    }
     _timer?.cancel();
     _intro.dispose();
     super.dispose();
@@ -84,11 +114,19 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final scheme = Theme.of(context).colorScheme;
+    // Splash uses the dark brand surface in both modes for a consistent launch.
+    final bg = scheme.brightness == Brightness.dark
+        ? scheme.surface
+        : const Color(0xFF141312);
+    final wordColor = scheme.brightness == Brightness.dark
+        ? scheme.onSurface
+        : const Color(0xFFEDE7DC);
     final size = MediaQuery.sizeOf(context);
-    final logoSize = size.width < 420 ? 96.0 : 112.0;
+    final markSize = size.width < 420 ? 112.0 : 128.0;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: bg,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -102,22 +140,7 @@ class _SplashScreenState extends State<SplashScreen>
                     opacity: reduce
                         ? const AlwaysStoppedAnimation(1)
                         : _logoFade,
-                    child: Container(
-                      width: logoSize,
-                      height: logoSize,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainer,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: AppColors.outlineVariant),
-                      ),
-                      child: _LogoMark(
-                        size: logoSize,
-                        animation: reduce
-                            ? const AlwaysStoppedAnimation(1)
-                            : _intro,
-                      ),
-                    ),
+                    child: _B2Mark(size: markSize),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -127,13 +150,14 @@ class _SplashScreenState extends State<SplashScreen>
                     position: reduce
                         ? const AlwaysStoppedAnimation(Offset.zero)
                         : _wordSlide,
-                    child: const Text(
+                    child: Text(
                       'Voxa',
                       style: TextStyle(
-                        color: AppColors.onSurface,
+                        color: wordColor,
                         fontSize: 38,
                         fontWeight: FontWeight.w500,
                         height: 1.1,
+                        letterSpacing: 0,
                       ),
                     ),
                   ),
@@ -147,67 +171,64 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class _LogoMark extends StatelessWidget {
+class _B2Mark extends StatelessWidget {
   final double size;
-  final Animation<double> animation;
-
-  const _LogoMark({required this.size, required this.animation});
-
-  // The brand idea, flat: a V next to a short waveform, one solid accent.
-  static const _barHeights = [0.30, 0.55, 0.80, 0.48, 0.26];
+  const _B2Mark({required this.size});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: size,
       height: size,
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'V',
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(
-                color: AppColors.primary,
-                fontSize: size * 0.40,
-                fontWeight: FontWeight.w500,
-                height: 1,
-              ),
-            ),
-            SizedBox(width: size * 0.06),
-            AnimatedBuilder(
-              animation: animation,
-              builder: (context, _) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < _barHeights.length; i++) _bar(i),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
+      child: CustomPaint(
+        painter: const _B2SymbolPainter(color: Color(0xFF17E9C4)),
       ),
     );
+  }
+}
+
+/// B2 "Meter V" symbol from design-system/voxa/logo/b2-kit/symbol-b2-aqua.svg.
+class _B2SymbolPainter extends CustomPainter {
+  final Color color;
+  const _B2SymbolPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 256.0;
+    canvas.scale(scale, scale);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final path = Path()
+      // top bar
+      ..moveTo(41.403, 74)
+      ..lineTo(16, 30)
+      ..lineTo(62.188, 30)
+      ..lineTo(87.591, 74)
+      ..lineTo(168.409, 74)
+      ..lineTo(193.812, 30)
+      ..lineTo(240, 30)
+      ..lineTo(214.597, 74)
+      ..close()
+      // middle bar
+      ..moveTo(74.89, 132)
+      ..lineTo(49.486, 88)
+      ..lineTo(95.674, 88)
+      ..lineTo(121.078, 132)
+      ..lineTo(134.922, 132)
+      ..lineTo(160.326, 88)
+      ..lineTo(206.514, 88)
+      ..lineTo(181.11, 132)
+      ..close()
+      // bottom point
+      ..moveTo(82.973, 146)
+      ..lineTo(173.027, 146)
+      ..lineTo(128, 223.99)
+      ..close();
+    canvas.drawPath(path, paint);
   }
 
-  Widget _bar(int index) {
-    // Each bar starts a little later than the previous one and grows from a
-    // quarter height to its full height with one ease-out.
-    final start = 0.12 + index * 0.08;
-    final t = ((animation.value - start) / 0.32).clamp(0.0, 1.0);
-    final factor = 0.25 + 0.75 * Curves.easeOutCubic.transform(t);
-    return Container(
-      width: size * 0.030,
-      height: size * _barHeights[index] * 0.52 * factor,
-      margin: EdgeInsets.symmetric(horizontal: size * 0.010),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(99),
-      ),
-    );
-  }
+  @override
+  bool shouldRepaint(covariant _B2SymbolPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

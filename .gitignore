@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Crash dumps and temporary diagnostic logs
+*.hprof
+melo-import-log.txt
+melo-only.log
+melo_log3.txt
+import-diagnostics-source.txt

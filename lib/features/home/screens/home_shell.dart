@@ -6,6 +6,9 @@ import 'package:voxa/app/localization/localized_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/theme/tokens.dart' hide AppColors;
+import '../../../core/widgets/artwork_hero.dart';
+import '../../../core/widgets/play_pause_icon.dart';
 import '../../../core/widgets/track_artwork.dart';
 import '../../../providers/import_provider.dart';
 import '../../../providers/library_provider.dart';
@@ -25,8 +28,8 @@ import '../../video/screens/video_library_screen.dart';
 /// contextual filter fields.
 const List<({IconData icon, String label})> meloNavDestinations = [
   (icon: Icons.library_music_rounded, label: 'المكتبة'),
-  (icon: Icons.download_rounded, label: 'الاستيراد'),
   (icon: Icons.video_library_rounded, label: 'الفيديو'),
+  (icon: Icons.download_rounded, label: 'الاستيراد'),
   (icon: Icons.settings_rounded, label: 'الإعدادات'),
 ];
 
@@ -73,16 +76,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  void _onNavChanged(int i) {
+    if (i == _index) return;
+    setState(() => _index = i);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // The whole app is built on Voxa's dark surface palette, so the shell
-    // background stays dark in every theme mode to keep text readable.
-    final surfaceColor = AppColors.surface;
+    final surfaceColor = context.colors.surface;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     final pages = [
       const LibraryScreen(),
-      ImportCenterScreen(active: _index == 1),
-      VideoLibraryScreen(active: _index == 2),
+      VideoLibraryScreen(active: _index == 1),
+      ImportCenterScreen(active: _index == 2),
       const SettingsScreen(),
     ];
     return Scaffold(
@@ -91,13 +98,29 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: Column(
           children: [
             Expanded(
-              child: IndexedStack(index: _index, children: pages),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (var i = 0; i < pages.length; i++)
+                    Offstage(
+                      offstage: _index != i,
+                      child: TickerMode(
+                        enabled: _index == i,
+                        child: _TabFadeThrough(
+                          active: _index == i,
+                          reduceMotion: reduce,
+                          child: pages[i],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             const _MiniPlayerBar(),
             _BottomNav(
               key: const ValueKey('bottom_nav'),
               index: _index,
-              onChanged: (i) => setState(() => _index = i),
+              onChanged: _onNavChanged,
             ),
           ],
         ),
@@ -117,29 +140,91 @@ class _MiniPlayerBar extends StatelessWidget {
     final hasTrack = context.select<PlayerProvider, bool>(
       (player) => player.current != null,
     );
-    if (!hasTrack) return const SizedBox.shrink();
-    return GestureDetector(
-      onTap: () {
-        Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const NowPlayingScreen()));
-      },
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.outlineVariant),
-        ),
-        child: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _MiniPlayerTrackRow(),
-            SizedBox(height: 6),
-            _MiniPlayerProgressBar(),
-          ],
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return ClipRect(
+      child: AnimatedSlide(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        offset: hasTrack ? Offset.zero : const Offset(0, 0.25),
+        child: AnimatedOpacity(
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
+          curve: hasTrack ? Curves.easeOutCubic : Curves.easeInCubic,
+          opacity: hasTrack ? 1 : 0,
+          child: IgnorePointer(
+            ignoring: !hasTrack,
+            child: hasTrack
+                ? GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const NowPlayingScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.colors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: context.colors.outlineVariant,
+                        ),
+                      ),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _MiniPlayerTrackRow(),
+                          SizedBox(height: 6),
+                          _MiniPlayerProgressBar(),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _TabFadeThrough extends StatelessWidget {
+  final bool active;
+  final bool reduceMotion;
+  final Widget child;
+  const _TabFadeThrough({
+    required this.active,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 300);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: active ? 1 : 0),
+      duration: duration,
+      curve: active ? Curves.easeOutCubic : Curves.easeInCubic,
+      builder: (context, value, child) {
+        final visible = active || value > 0.01;
+        if (!visible) return const SizedBox.shrink();
+        final scale = 0.98 + (0.02 * value);
+        return Opacity(
+          opacity: value,
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topCenter,
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
@@ -164,69 +249,87 @@ class _MiniPlayerTrackRow extends StatelessWidget {
         });
     final id = info.id;
     if (id == null) return const SizedBox.shrink();
+    final reduce = AppMotion.of(context).reduce;
+    final duration = reduce ? Duration.zero : AppDurations.medium;
     return Row(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: TrackArtwork(
-            id: id,
-            width: 48,
-            height: 48,
-            placeholder: Container(
-              width: 48,
-              height: 48,
-              color: AppColors.surfaceContainer,
-              child: const Icon(Icons.music_note, color: AppColors.primary),
-            ),
-          ),
+        ArtworkHero(
+          trackId: id,
+          width: 48,
+          height: 48,
+          borderRadius: 8,
+          placeholderColor: context.colors.surfaceContainer,
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                info.title,
-                autoDirection: true,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.onSurface,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 15,
+          child: AnimatedSwitcher(
+            duration: duration,
+            reverseDuration: duration,
+            switchInCurve: AppCurves.standard,
+            switchOutCurve: AppCurves.exit,
+            layoutBuilder: _miniTrackTextLayout,
+            child: Column(
+              key: ValueKey<int>(id),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  info.title,
+                  autoDirection: true,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.onSurface,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                info.artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
-                  fontSize: 13,
+                const SizedBox(height: 2),
+                Text(
+                  info.artist,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         IconButton(
           tooltip: info.playing
               ? tr(context, 'إيقاف مؤقت')
               : tr(context, 'تشغيل'),
-          icon: Icon(
-            info.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            color: AppColors.onSurface,
+          icon: PlayPauseIcon(
+            isPlaying: info.playing,
+            color: context.colors.onSurface,
           ),
           onPressed: context.read<PlayerProvider>().togglePlay,
         ),
         IconButton(
           tooltip: tr(context, 'التالي في القائمة'),
-          icon: const Icon(Icons.skip_next_rounded, color: AppColors.onSurface),
+          icon: Icon(Icons.skip_next_rounded, color: context.colors.onSurface),
           onPressed: context.read<PlayerProvider>().next,
+        ),
+        IconButton(
+          tooltip: tr(context, 'إلغاء التشغيل'),
+          icon: Icon(Icons.close_rounded, color: context.colors.onSurface),
+          onPressed: context.read<PlayerProvider>().stopAndClear,
         ),
       ],
     );
   }
+}
+
+Widget _miniTrackTextLayout(
+  Widget? currentChild,
+  List<Widget> previousChildren,
+) {
+  return Stack(
+    alignment: AlignmentDirectional.topStart,
+    children: [...previousChildren, ?currentChild],
+  );
 }
 
 class _MiniPlayerProgressBar extends StatelessWidget {
@@ -249,8 +352,8 @@ class _MiniPlayerProgressBar extends StatelessWidget {
       child: LinearProgressIndicator(
         value: progress.isNaN ? 0 : progress,
         minHeight: 3,
-        backgroundColor: AppColors.surfaceContainerHighest,
-        valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+        backgroundColor: context.colors.surfaceContainerHighest,
+        valueColor: AlwaysStoppedAnimation(context.colors.primary),
       ),
     );
   }
@@ -375,7 +478,7 @@ class _HomePlaylistsSection extends StatelessWidget {
                     SizedBox(
                       width: itemWidth,
                       child: Material(
-                        color: AppColors.surfaceContainer,
+                        color: context.colors.surfaceContainer,
                         borderRadius: BorderRadius.circular(12),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
@@ -394,12 +497,12 @@ class _HomePlaylistsSection extends StatelessWidget {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: AppColors.secondaryContainer,
+                                    color: context.colors.secondaryContainer,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.queue_music_rounded,
-                                    color: AppColors.onSecondaryContainer,
+                                    color: context.colors.onSecondaryContainer,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -415,8 +518,8 @@ class _HomePlaylistsSection extends StatelessWidget {
                                         autoDirection: true,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AppColors.onSurface,
+                                        style: TextStyle(
+                                          color: context.colors.onSurface,
                                           fontWeight: FontWeight.w500,
                                           fontSize: 15,
                                         ),
@@ -424,8 +527,9 @@ class _HomePlaylistsSection extends StatelessWidget {
                                       const SizedBox(height: 2),
                                       Text(
                                         tr(context, '${p.trackIds.length} صوت'),
-                                        style: const TextStyle(
-                                          color: AppColors.onSurfaceVariant,
+                                        style: TextStyle(
+                                          color:
+                                              context.colors.onSurfaceVariant,
                                           fontSize: 13,
                                         ),
                                       ),
@@ -499,23 +603,23 @@ void _showCreatePlaylist(BuildContext context) {
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AppColors.surfaceContainerHigh,
-      title: const Text(
+      backgroundColor: context.colors.surfaceContainerHigh,
+      title: Text(
         'قائمة تشغيل جديدة',
-        style: TextStyle(color: AppColors.onSurface),
+        style: TextStyle(color: context.colors.onSurface),
       ),
       content: TextField(
         controller: controller,
         autofocus: true,
-        style: const TextStyle(color: AppColors.onSurface),
+        style: TextStyle(color: context.colors.onSurface),
         decoration: InputDecoration(
           hintText: tr(context, 'اسم القائمة'),
-          hintStyle: TextStyle(color: AppColors.outline),
+          hintStyle: TextStyle(color: context.colors.outline),
           enabledBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: AppColors.outlineVariant),
+            borderSide: BorderSide(color: context.colors.outlineVariant),
           ),
           focusedBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: AppColors.primary),
+            borderSide: BorderSide(color: context.colors.primary),
           ),
         ),
       ),
@@ -551,8 +655,8 @@ class _SectionHeader extends StatelessWidget {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.onSurface,
+            style: TextStyle(
+              color: context.colors.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w500,
             ),
@@ -572,7 +676,7 @@ class _SectionHeader extends StatelessWidget {
                 action!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.primary, fontSize: 12),
+                style: TextStyle(color: context.colors.primary, fontSize: 12),
               ),
             ),
           ),
@@ -589,7 +693,7 @@ class RecentAlbumCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surfaceContainer,
+      color: context.colors.surfaceContainer,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -612,12 +716,12 @@ class RecentAlbumCard extends StatelessWidget {
                       width: 124,
                       height: 124,
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerHigh,
+                        color: context.colors.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.music_note,
-                        color: AppColors.primary,
+                        color: context.colors.primary,
                         size: 36,
                       ),
                     ),
@@ -629,8 +733,8 @@ class RecentAlbumCard extends StatelessWidget {
                   autoDirection: true,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.onSurface,
+                  style: TextStyle(
+                    color: context.colors.onSurface,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                   ),
@@ -639,8 +743,8 @@ class RecentAlbumCard extends StatelessWidget {
                   track.artistOrUnknown,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
                     fontSize: 13,
                   ),
                 ),
@@ -672,8 +776,8 @@ class _TrackTile extends StatelessWidget {
           placeholder: Container(
             width: 48,
             height: 48,
-            color: AppColors.surfaceContainerHigh,
-            child: const Icon(Icons.music_note, color: AppColors.primary),
+            color: context.colors.surfaceContainerHigh,
+            child: Icon(Icons.music_note, color: context.colors.primary),
           ),
         ),
       ),
@@ -682,8 +786,8 @@ class _TrackTile extends StatelessWidget {
         autoDirection: true,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: AppColors.onSurface,
+        style: TextStyle(
+          color: context.colors.onSurface,
           fontWeight: FontWeight.w500,
           fontSize: 15,
         ),
@@ -692,10 +796,10 @@ class _TrackTile extends StatelessWidget {
         '${track.artistOrUnknown} • ${_fmt(track.duration)}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 13),
+        style: TextStyle(color: context.colors.onSurfaceVariant, fontSize: 13),
       ),
       trailing: IconButton(
-        icon: const Icon(Icons.more_vert, color: AppColors.onSurfaceVariant),
+        icon: Icon(Icons.more_vert, color: context.colors.onSurfaceVariant),
         onPressed: () => showTrackOptions(context, track),
       ),
     );
@@ -719,16 +823,16 @@ class _EmptyInline extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.outlineVariant),
+        border: Border.all(color: context.colors.outlineVariant),
       ),
       child: Column(
         children: [
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.onSurfaceVariant),
+            style: TextStyle(color: context.colors.onSurfaceVariant),
           ),
           if (action != null) ...[
             const SizedBox(height: 12),
@@ -750,19 +854,19 @@ class _PermissionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.outlineVariant),
+        border: Border.all(color: context.colors.outlineVariant),
       ),
       child: Column(
         children: [
-          const Icon(Icons.folder_open, color: AppColors.primary, size: 40),
+          Icon(Icons.folder_open, color: context.colors.primary, size: 40),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'إذن الوصول إلى الملفات الصوتية مطلوب',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.onSurface,
+              color: context.colors.onSurface,
               fontWeight: FontWeight.w500,
               fontSize: 16,
             ),
@@ -773,8 +877,8 @@ class _PermissionCard extends StatelessWidget {
                 ? 'تم رفض الإذن بشكل دائم. افتح إعدادات النظام وامنح Voxa صلاحية الوصول إلى الموسيقى والصوت.'
                 : 'يحتاج Voxa إلى إذن لقراءة ملفات الموسيقى المخزنة على جهازك.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.onSurfaceVariant,
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
               fontSize: 13,
             ),
           ),
@@ -800,10 +904,10 @@ class _RecentScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('شُغّلت مؤخراً')),
       body: tracks.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'لا يوجد سجل تشغيل بعد',
-                style: TextStyle(color: AppColors.onSurfaceVariant),
+                style: TextStyle(color: context.colors.onSurfaceVariant),
               ),
             )
           : ListView.builder(
@@ -824,7 +928,7 @@ void showTrackOptions(BuildContext context, Track track) {
   final playlists = context.read<PlaylistsProvider>();
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLow,
+    backgroundColor: context.colors.surfaceContainerLow,
     isScrollControlled: true,
     builder: (ctx) {
       return SafeArea(
@@ -834,13 +938,13 @@ void showTrackOptions(BuildContext context, Track track) {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.play_arrow_rounded,
-                  color: AppColors.primary,
+                  color: context.colors.primary,
                 ),
-                title: const Text(
+                title: Text(
                   'تشغيل',
-                  style: TextStyle(color: AppColors.onSurface),
+                  style: TextStyle(color: context.colors.onSurface),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -848,38 +952,44 @@ void showTrackOptions(BuildContext context, Track track) {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.playlist_play_rounded,
-                  color: AppColors.onSurface,
+                  color: context.colors.onSurface,
                 ),
-                title: const Text(
+                title: Text(
                   'تشغيل التالي',
-                  style: TextStyle(color: AppColors.onSurface),
+                  style: TextStyle(color: context.colors.onSurface),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
                   player.playNext(track);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
+                      duration: Duration(seconds: 2),
+                      persist: false,
                       content: Text('ستُشغّل بعد المقطع الصوتي الحالي'),
                     ),
                   );
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.queue_music_rounded,
-                  color: AppColors.onSurface,
+                  color: context.colors.onSurface,
                 ),
-                title: const Text(
+                title: Text(
                   'إضافة إلى قائمة الانتظار',
-                  style: TextStyle(color: AppColors.onSurface),
+                  style: TextStyle(color: context.colors.onSurface),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
                   player.addToQueue(track);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('أُضيفت إلى قائمة الانتظار')),
+                    const SnackBar(
+                      duration: Duration(seconds: 2),
+                      persist: false,
+                      content: Text('أُضيفت إلى قائمة الانتظار'),
+                    ),
                   );
                 },
               ),
@@ -888,13 +998,13 @@ void showTrackOptions(BuildContext context, Track track) {
                   playlists.isFavorite(track.id)
                       ? Icons.favorite
                       : Icons.favorite_border,
-                  color: AppColors.primary,
+                  color: context.colors.primary,
                 ),
                 title: Text(
                   playlists.isFavorite(track.id)
                       ? 'إزالة من المفضلة'
                       : 'إضافة إلى المفضلة',
-                  style: const TextStyle(color: AppColors.onSurface),
+                  style: TextStyle(color: context.colors.onSurface),
                 ),
                 onTap: () {
                   playlists.toggleFavorite(track.id);
@@ -903,13 +1013,13 @@ void showTrackOptions(BuildContext context, Track track) {
               ),
               const Divider(height: 8),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.delete_outline_rounded,
-                  color: AppColors.error,
+                  color: context.colors.error,
                 ),
-                title: const Text(
+                title: Text(
                   'حذف الملف من الجهاز',
-                  style: TextStyle(color: AppColors.error),
+                  style: TextStyle(color: context.colors.error),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -934,14 +1044,14 @@ void _confirmAndDeleteTrack(BuildContext context, Track track) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogCtx) => AlertDialog(
-      backgroundColor: AppColors.surfaceContainerHigh,
-      title: const Text(
+      backgroundColor: context.colors.surfaceContainerHigh,
+      title: Text(
         'حذف الملف الصوتي؟',
-        style: TextStyle(color: AppColors.onSurface),
+        style: TextStyle(color: context.colors.onSurface),
       ),
       content: Text(
         'سيتم حذف "${track.titleOrUnknown}" نهائيًا من الجهاز وإزالة من مكتبة Voxa وقوائم التشغيل.',
-        style: const TextStyle(color: AppColors.onSurfaceVariant),
+        style: TextStyle(color: context.colors.onSurfaceVariant),
       ),
       actions: [
         TextButton(
@@ -950,7 +1060,7 @@ void _confirmAndDeleteTrack(BuildContext context, Track track) async {
         ),
         TextButton(
           onPressed: () => Navigator.pop(dialogCtx, true),
-          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          style: TextButton.styleFrom(foregroundColor: context.colors.error),
           child: const Text('حذف'),
         ),
       ],
@@ -968,11 +1078,19 @@ void _confirmAndDeleteTrack(BuildContext context, Track track) async {
       imports?.markLocationDeleted(mediaUri);
     }
     messenger?.showSnackBar(
-      SnackBar(content: Text('تم حذف "${track.titleOrUnknown}"')),
+      SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
+        content: Text('تم حذف "${track.titleOrUnknown}"'),
+      ),
     );
   } else {
     messenger?.showSnackBar(
-      const SnackBar(content: Text('تعذّر حذف الملف أو تم إلغاء العملية')),
+      const SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
+        content: Text('تعذّر حذف الملف أو تم إلغاء العملية'),
+      ),
     );
   }
 }
@@ -989,13 +1107,13 @@ class _BottomNav extends StatelessWidget {
     // scaled down instead of wrapping, so long translations never push the icon
     // out of line or clip against the screen edge.
     return Material(
-      color: AppColors.surface,
+      color: context.colors.surface,
       child: Container(
         height: 64,
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(
-              color: AppColors.outlineVariant.withValues(alpha: 0.35),
+              color: context.colors.outlineVariant.withValues(alpha: 0.35),
             ),
           ),
         ),
@@ -1032,8 +1150,8 @@ class _NavDestinationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppColors.primary;
-    final color = selected ? primary : AppColors.onSurfaceVariant;
+    final primary = context.colors.primary;
+    final color = selected ? primary : context.colors.onSurfaceVariant;
     return Semantics(
       button: true,
       selected: selected,

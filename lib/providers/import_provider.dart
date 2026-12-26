@@ -791,6 +791,8 @@ class ImportProvider extends ChangeNotifier {
   /// picker: when [autoStartDirect] is enabled and the source is downloadable,
   /// [formatPickerNonce] is incremented so the UI opens [FormatSelectorSheet]
   /// first so the user chooses a format before any download begins.
+  /// Multi-item shares only start downloading with the default format when
+  /// [autoStartDirect] is enabled.
   Future<List<ImportInspectionResult>> handleSharedInputs(
     List<SharedMediaInput> items, {
     required bool autoStartDirect,
@@ -811,7 +813,11 @@ class ImportProvider extends ChangeNotifier {
       );
       results.add(inspection);
       final source = inspection.source;
-      if (source != null && source.isDownloadable && autoStartDirect) {
+      final shouldOpenYoutubeFormatPicker =
+          source?.type == MediaSourceType.youtubeLink;
+      if (source != null &&
+          source.isDownloadable &&
+          (autoStartDirect || shouldOpenYoutubeFormatPicker)) {
         formatPickerNonce++;
         notifyListeners();
       }
@@ -825,7 +831,7 @@ class ImportProvider extends ChangeNotifier {
       );
       results.add(inspection);
       final source = inspection.source;
-      if (source != null && source.isDownloadable) {
+      if (source != null && source.isDownloadable && autoStartDirect) {
         final fmt = source.defaultFormat;
         if (fmt != null) {
           startDownload(source, fmt);
@@ -1284,7 +1290,7 @@ class ImportProvider extends ChangeNotifier {
           failure: ImportFailure(
             code: ImportErrorCode.unknownError,
             stage: job.status.wireName,
-            userMessage: '???? ????? ??????? ?????.',
+            userMessage: 'تعذر إكمال استيراد الملف.',
             debugMessage: e.toString(),
             originalExceptionType: e.runtimeType.toString(),
             isRetryable: true,
@@ -1387,8 +1393,9 @@ class ImportProvider extends ChangeNotifier {
           final computedProgress = (p.totalBytes != null && p.totalBytes! > 0)
               ? (p.bytesReceived / p.totalBytes!).clamp(0.0, 1.0).toDouble()
               : p.progressFraction?.clamp(0.0, 1.0).toDouble();
-          // A retry or a second internal stream must never make the visible
-          // download progress jump back to zero within the same stage.
+          // A retry, chunk reset, or second internal stream must never make
+          // the visible download progress or byte counter jump backwards
+          // within the same downloading stage.
           final previousProgress = enteredDownloading ? null : job.progress;
           final nextProgress =
               (previousProgress != null &&
@@ -1396,10 +1403,22 @@ class ImportProvider extends ChangeNotifier {
                   computedProgress < previousProgress)
               ? previousProgress
               : computedProgress;
+          final nextBytes =
+              (!enteredDownloading && p.bytesReceived < job.bytesReceived)
+              ? job.bytesReceived
+              : p.bytesReceived;
+          final incomingTotal = p.totalBytes;
+          final nextTotal =
+              (!enteredDownloading &&
+                  incomingTotal != null &&
+                  job.totalBytes != null &&
+                  incomingTotal < job.totalBytes!)
+              ? job.totalBytes
+              : (incomingTotal ?? job.totalBytes);
           job
             ..status = ImportStatus.downloading
-            ..bytesReceived = p.bytesReceived
-            ..totalBytes = p.totalBytes ?? job.totalBytes
+            ..bytesReceived = nextBytes
+            ..totalBytes = nextTotal
             ..bytesPerSecond = p.bytesPerSecond
             ..estimatedRemaining = p.estimatedRemaining
             ..progress = nextProgress;
@@ -1757,42 +1776,83 @@ class ImportProvider extends ChangeNotifier {
       status == ImportStatus.muxing ||
       status == ImportStatus.saving;
 
-  ({String title, String text, double? progress, bool indeterminate})
+  String _notificationLine(ImportJob job) {
+    final progress = job.progress;
+    final percent = progress == null
+        ? null
+        : (progress * 100).clamp(0, 100).toStringAsFixed(0);
+    final statusLabel = switch (job.status) {
+      ImportStatus.received => 'في الانتظار',
+      ImportStatus.validating => 'جارٍ التحقق...',
+      ImportStatus.downloading when percent != null => '$percent%',
+      ImportStatus.downloading => 'جارٍ التنزيل...',
+      ImportStatus.muxing when percent != null => 'دمج $percent%',
+      ImportStatus.muxing => 'جارٍ الدمج...',
+      ImportStatus.converting => 'جارٍ التحويل...',
+      ImportStatus.saving when percent != null => 'حفظ $percent%',
+      ImportStatus.saving => 'جارٍ الحفظ...',
+      ImportStatus.indexing => 'إضافة للمكتبة...',
+      _ => 'جارٍ التحضير...',
+    };
+    final title = job.displayTitle.trim();
+    final shortTitle = title.length > 36 ? '${title.substring(0, 35)}…' : title;
+    return '• $shortTitle — $statusLabel';
+  }
+
+  ({
+    String title,
+    String text,
+    String expandedText,
+    double? progress,
+    bool indeterminate,
+  })
   _notificationPayload(List<ImportJob> active) {
     if (active.length == 1) {
       final job = active.first;
       final measurable = _hasMeasurableProgress(job.status);
+      final text = _notificationText(job);
       return (
         title: job.displayTitle,
-        text: _notificationText(job),
+        text: text,
+        expandedText: text,
         progress: measurable ? job.progress : null,
         indeterminate: !measurable || job.progress == null,
       );
     }
     var sum = 0.0;
-    var count = 0;
+    var hasAnyProgress = false;
     Duration? remaining;
     for (final job in active) {
-      if (!_hasMeasurableProgress(job.status)) continue;
-      final value = job.progress;
-      if (value != null) {
-        sum += value.clamp(0.0, 1.0).toDouble();
-        count++;
+      if (_hasMeasurableProgress(job.status) && job.progress != null) {
+        sum += job.progress!.clamp(0.0, 1.0).toDouble();
+        hasAnyProgress = true;
+      } else if (job.status == ImportStatus.indexing) {
+        sum += 0.99;
+        hasAnyProgress = true;
       }
       final eta = job.estimatedRemaining;
       if (eta != null && eta > Duration.zero) {
         if (remaining == null || eta > remaining) remaining = eta;
       }
     }
-    if (count == 0) {
+    const maxLines = 6;
+    final lines = <String>[
+      for (final job in active.take(maxLines)) _notificationLine(job),
+    ];
+    if (active.length > maxLines) {
+      lines.add('• و${active.length - maxLines} ملفات أخرى...');
+    }
+    final expandedText = lines.join('\n');
+    if (!hasAnyProgress) {
       return (
         title: 'جارٍ تنزيل ${active.length} ملفات',
         text: 'جارٍ التحضير...',
+        expandedText: expandedText,
         progress: null,
         indeterminate: true,
       );
     }
-    final average = (sum / count).clamp(0.0, 1.0).toDouble();
+    final average = (sum / active.length).clamp(0.0, 1.0).toDouble();
     final percent = (average * 100).clamp(0, 100).toStringAsFixed(0);
     final text = remaining == null
         ? 'جارٍ التنزيل • $percent%'
@@ -1800,6 +1860,7 @@ class ImportProvider extends ChangeNotifier {
     return (
       title: 'جارٍ تنزيل ${active.length} ملفات',
       text: text,
+      expandedText: expandedText,
       progress: average,
       indeterminate: false,
     );
@@ -1815,13 +1876,14 @@ class ImportProvider extends ChangeNotifier {
     }
     final payload = _notificationPayload(active);
     final signature =
-        '${payload.title}|${payload.text}|${payload.progress}|${payload.indeterminate}';
+        '${payload.title}|${payload.text}|${payload.expandedText}|${payload.progress}|${payload.indeterminate}';
     if (!force && signature == _lastNotificationSignature) return;
     _lastNotificationSignature = signature;
     unawaited(
       _notifications.show(
         title: payload.title,
         text: payload.text,
+        expandedText: payload.expandedText,
         progress: payload.progress,
         indeterminate: payload.indeterminate,
       ),

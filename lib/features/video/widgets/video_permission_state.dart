@@ -28,21 +28,21 @@ class VideoPermissionState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.tertiaryContainer.withValues(alpha: 0.2),
+                color: context.colors.tertiaryContainer.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.video_settings_outlined,
-                color: AppColors.tertiary,
+                color: context.colors.tertiary,
                 size: 32,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'يلزم الوصول إلى الفيديوهات',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.onSurface,
+                color: context.colors.onSurface,
                 fontSize: 17,
                 fontWeight: FontWeight.w500,
               ),
@@ -53,8 +53,8 @@ class VideoPermissionState extends StatelessWidget {
                   ? 'تم رفض الإذن نهائيًا. افتح إعدادات التطبيق وامنح إذن الفيديوهات لعرض مكتبتك.'
                   : 'تسمح Voxa بقراءة ملفات الفيديو الموجودة على جهازك لعرضها في المكتبة. لا يتم تعديل أو حذف أي فيديو.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 12.5,
                 height: 1.5,
               ),

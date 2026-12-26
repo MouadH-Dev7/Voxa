@@ -110,7 +110,13 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
     final preview = _provider.activePreview;
     if (preview == null || !preview.isDownloadable || _formatSheetOpen) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _formatSheetOpen) return;
+      if (!mounted || !widget.active || _formatSheetOpen) return;
+      // Only the visible route may present the picker. The HomeShell keeps an
+      // ImportCenterScreen tab mounted, so without this check both it and the
+      // pushed share route would stack two identical sheets on top of each
+      // other and closing one would leave the other visible.
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
       _chooseFormat(preview);
     });
   }
@@ -175,6 +181,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
           'pickerOpenMs=${pickerClock.elapsedMilliseconds} kind=${chosen.mediaKind.name} quality=${chosen.qualityLabel ?? "unknown"}',
     );
     _provider.selectPreviewFormat(chosen);
+    _provider.clearPreview();
     _startDownload(source, chosen);
   }
 
@@ -192,6 +199,8 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
     );
     if (result.status == ImportStartStatus.started) {
       FocusScope.of(context).unfocus();
+      _provider.clearPreview();
+      _urlController.clear();
       final jobId = result.job?.id;
       if (jobId != null) _focusJob(jobId);
       return;
@@ -204,6 +213,8 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
+            duration: Duration(seconds: 2),
+            persist: false,
             behavior: SnackBarBehavior.floating,
             content: Text(message),
             action: isAlreadyDone
@@ -228,7 +239,12 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(behavior: SnackBarBehavior.floating, content: Text(msg)),
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          behavior: SnackBarBehavior.floating,
+          content: Text(msg),
+        ),
       );
   }
 
@@ -257,7 +273,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.surfaceContainerHigh,
+          backgroundColor: context.colors.surfaceContainerHigh,
           title: const Text('بيانات الجوّال'),
           content: const Text('أنت على بيانات الجوّال. هل تريد المتابعة؟'),
           actions: [
@@ -405,7 +421,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerHigh,
+        backgroundColor: context.colors.surfaceContainerHigh,
         title: const Text('حذف الملف الصوتي'),
         content: Text(
           'سيتم حذف «${job.displayTitle}» من الجهاز نهائيًا. هل تريد المتابعة؟',
@@ -418,8 +434,8 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.errorContainer,
-              foregroundColor: AppColors.onErrorContainer,
+              backgroundColor: context.colors.errorContainer,
+              foregroundColor: context.colors.onErrorContainer,
             ),
             child: const Text('حذف'),
           ),
@@ -466,7 +482,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen>
     _maybeShowMobileDataDialog();
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -601,19 +617,19 @@ class _ImportHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (canPop) ...[
-          BackButton(color: AppColors.onSurface),
+          BackButton(color: context.colors.onSurface),
           const SizedBox(width: 2),
         ],
         Container(
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppColors.primaryContainer.withValues(alpha: 0.22),
+            color: context.colors.primaryContainer.withValues(alpha: 0.22),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.download_for_offline_rounded,
-            color: AppColors.primary,
+            color: context.colors.primary,
             size: 28,
           ),
         ),
@@ -622,20 +638,20 @@ class _ImportHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'مركز الاستيراد',
                 style: TextStyle(
-                  color: AppColors.onSurface,
+                  color: context.colors.onSurface,
                   fontSize: 22,
                   fontWeight: FontWeight.w500,
                   height: 1.2,
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
+              Text(
                 'أدر ملفاتك وعمليات التنزيل من مكان واحد',
                 style: TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -648,7 +664,9 @@ class _ImportHeader extends StatelessWidget {
                     width: 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      color: busy ? AppColors.primary : AppColors.success,
+                      color: busy
+                          ? context.colors.primary
+                          : context.colors.success,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -658,8 +676,8 @@ class _ImportHeader extends StatelessWidget {
                       busy ? 'جارٍ تنزيل $activeCount' : 'لا توجد تنزيلات نشطة',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.onSurfaceVariant,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -697,20 +715,20 @@ class _ImportInputCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.5),
+          color: context.colors.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.link_rounded,
-                color: AppColors.onSurfaceVariant,
+                color: context.colors.onSurfaceVariant,
                 size: 18,
               ),
               SizedBox(width: 6),
@@ -718,7 +736,7 @@ class _ImportInputCard extends StatelessWidget {
                 child: Text(
                   'رابط الوسائط',
                   style: TextStyle(
-                    color: AppColors.onSurface,
+                    color: context.colors.onSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -744,17 +762,14 @@ class _ImportInputCard extends StatelessWidget {
                 enableSuggestions: false,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => onInspect(),
-                style: const TextStyle(
-                  color: AppColors.onSurface,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: context.colors.onSurface, fontSize: 14),
                 decoration: InputDecoration(
                   hintText: tr(context, 'ألصق رابط الوسائط هنا...'),
                   hintTextDirection: appDirection,
-                  hintStyle: const TextStyle(color: AppColors.outline),
-                  prefixIcon: const Icon(
+                  hintStyle: TextStyle(color: context.colors.outline),
+                  prefixIcon: Icon(
                     Icons.link_rounded,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.colors.onSurfaceVariant,
                   ),
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -762,9 +777,9 @@ class _ImportInputCard extends StatelessWidget {
                       IconButton(
                         onPressed: onPaste,
                         tooltip: tr(context, 'لصق'),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.content_paste_rounded,
-                          color: AppColors.primary,
+                          color: context.colors.primary,
                           size: 20,
                         ),
                       ),
@@ -772,29 +787,29 @@ class _ImportInputCard extends StatelessWidget {
                         IconButton(
                           onPressed: onClear,
                           tooltip: tr(context, 'مسح'),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.colors.onSurfaceVariant,
                             size: 20,
                           ),
                         ),
                     ],
                   ),
                   filled: true,
-                  fillColor: AppColors.surfaceContainerLow,
+                  fillColor: context.colors.surfaceContainerLow,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 14,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: AppColors.outlineVariant,
+                    borderSide: BorderSide(
+                      color: context.colors.outlineVariant,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppColors.primary),
+                    borderSide: BorderSide(color: context.colors.primary),
                   ),
                 ),
               );
@@ -805,17 +820,17 @@ class _ImportInputCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
-                  color: AppColors.error,
+                  color: context.colors.error,
                   size: 16,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     errorText!,
-                    style: const TextStyle(
-                      color: AppColors.error,
+                    style: TextStyle(
+                      color: context.colors.error,
                       fontSize: 13,
                       height: 1.55,
                     ),
@@ -830,12 +845,12 @@ class _ImportInputCard extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: inspecting ? null : onInspect,
               icon: inspecting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.onPrimary,
+                        color: context.colors.onPrimary,
                       ),
                     )
                   : const Icon(Icons.search_rounded, size: 20),
@@ -876,9 +891,9 @@ class _InspectionErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.errorContainer.withValues(alpha: 0.25),
+        color: context.colors.errorContainer.withValues(alpha: 0.25),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.45)),
+        border: Border.all(color: context.colors.error.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -886,9 +901,9 @@ class _InspectionErrorCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
-                color: AppColors.error,
+                color: context.colors.error,
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -899,8 +914,8 @@ class _InspectionErrorCard extends StatelessWidget {
                     if (title != null) ...[
                       Text(
                         title,
-                        style: const TextStyle(
-                          color: AppColors.onSurface,
+                        style: TextStyle(
+                          color: context.colors.onSurface,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                           height: 1.4,
@@ -912,8 +927,8 @@ class _InspectionErrorCard extends StatelessWidget {
                       description,
                       style: TextStyle(
                         color: title == null
-                            ? AppColors.onSurface
-                            : AppColors.onSurfaceVariant,
+                            ? context.colors.onSurface
+                            : context.colors.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: title == null
                             ? FontWeight.w500
@@ -926,8 +941,8 @@ class _InspectionErrorCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         failure.userMessage,
-                        style: const TextStyle(
-                          color: AppColors.onSurfaceVariant,
+                        style: TextStyle(
+                          color: context.colors.onSurfaceVariant,
                           fontSize: 12,
                           height: 1.4,
                         ),
@@ -943,8 +958,8 @@ class _InspectionErrorCard extends StatelessWidget {
             Text(
               '${failure.code.wireName} • ${failure.stage}',
               textDirection: TextDirection.ltr,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 12,
                 fontFamily: 'IBMPlexMono',
               ),
@@ -957,8 +972,8 @@ class _InspectionErrorCard extends StatelessWidget {
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('إعادة المحاولة'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.onSurface,
-                side: const BorderSide(color: AppColors.outlineVariant),
+                foregroundColor: context.colors.onSurface,
+                side: BorderSide(color: context.colors.outlineVariant),
                 visualDensity: VisualDensity.compact,
               ),
             ),
@@ -1007,7 +1022,9 @@ class _SourcePreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasFormats = source.supportedFormats.isNotEmpty;
     final canDownload = source.isDownloadable && hasFormats;
-    final statusColor = canDownload ? AppColors.success : AppColors.tertiary;
+    final statusColor = canDownload
+        ? context.colors.success
+        : context.colors.tertiary;
     final statusText = canDownload ? 'متاح للتنزيل' : 'غير متاح للتنزيل';
     final countsSummary = formatPreviewCountsSummary(
       source,
@@ -1025,12 +1042,12 @@ class _SourcePreviewCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: canDownload
-              ? AppColors.primary.withValues(alpha: 0.4)
-              : AppColors.outlineVariant.withValues(alpha: 0.6),
+              ? context.colors.primary.withValues(alpha: 0.4)
+              : context.colors.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
       child: Column(
@@ -1056,7 +1073,7 @@ class _SourcePreviewCard extends StatelessWidget {
                       children: [
                         _StatusChip(
                           label: source.sourceDisplayName,
-                          color: AppColors.primary,
+                          color: context.colors.primary,
                         ),
                         _StatusChip(label: statusText, color: statusColor),
                       ],
@@ -1067,8 +1084,8 @@ class _SourcePreviewCard extends StatelessWidget {
                       autoDirection: true,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.onSurface,
+                      style: TextStyle(
+                        color: context.colors.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         height: 1.3,
@@ -1080,8 +1097,8 @@ class _SourcePreviewCard extends StatelessWidget {
                         metaParts.join(' • '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.onSurfaceVariant,
+                        style: TextStyle(
+                          color: context.colors.onSurfaceVariant,
                           fontSize: 13,
                         ),
                       ),
@@ -1089,8 +1106,8 @@ class _SourcePreviewCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       source.type.displayLabel,
-                      style: const TextStyle(
-                        color: AppColors.outline,
+                      style: TextStyle(
+                        color: context.colors.outline,
                         fontSize: 12,
                       ),
                     ),
@@ -1104,17 +1121,17 @@ class _SourcePreviewCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.info_outline_rounded,
-                  color: AppColors.tertiary,
+                  color: context.colors.tertiary,
                   size: 15,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     source.metadataWarning!,
-                    style: const TextStyle(
-                      color: AppColors.onSurfaceVariant,
+                    style: TextStyle(
+                      color: context.colors.onSurfaceVariant,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -1129,28 +1146,28 @@ class _SourcePreviewCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHigh,
+                color: context.colors.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                  color: context.colors.outlineVariant.withValues(alpha: 0.6),
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'المصدر غير مدعوم',
                     style: TextStyle(
-                      color: AppColors.onSurface,
+                      color: context.colors.onSurface,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'لا يمكن لـ Voxa تنزيل الوسائط من هذا المصدر حاليًا.',
                     style: TextStyle(
-                      color: AppColors.onSurfaceVariant,
+                      color: context.colors.onSurfaceVariant,
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -1159,8 +1176,8 @@ class _SourcePreviewCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       source.availabilityReason!,
-                      style: const TextStyle(
-                        color: AppColors.onSurfaceVariant,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 12,
                         height: 1.4,
                       ),
@@ -1179,13 +1196,13 @@ class _SourcePreviewCard extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
+                  color: context.colors.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   countsSummary,
-                  style: const TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1202,8 +1219,8 @@ class _SourcePreviewCard extends StatelessWidget {
                         : Icons.check_circle_outline_rounded,
                     size: 15,
                     color: matchJob.isActive
-                        ? AppColors.primary
-                        : AppColors.tertiary,
+                        ? context.colors.primary
+                        : context.colors.tertiary,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -1212,8 +1229,8 @@ class _SourcePreviewCard extends StatelessWidget {
                         : 'سبق تنزيل هذا العنصر',
                     style: TextStyle(
                       color: matchJob.isActive
-                          ? AppColors.primary
-                          : AppColors.tertiary,
+                          ? context.colors.primary
+                          : context.colors.tertiary,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1268,12 +1285,12 @@ class _ThumbnailBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerHigh,
+        color: context.colors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Icon(
         fallbackIcon,
-        color: AppColors.primary,
+        color: context.colors.primary,
         size: width < 64 ? 22 : 30,
       ),
     );
@@ -1323,8 +1340,8 @@ class _StatusChip extends StatelessWidget {
             label,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.onSurfaceVariant,
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -1347,8 +1364,8 @@ class _SectionTitle extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              color: AppColors.onSurface,
+            style: TextStyle(
+              color: context.colors.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w500,
             ),
@@ -1356,8 +1373,8 @@ class _SectionTitle extends StatelessWidget {
         ),
         Text(
           '$count',
-          style: const TextStyle(
-            color: AppColors.onSurfaceVariant,
+          style: TextStyle(
+            color: context.colors.onSurfaceVariant,
             fontSize: 13,
             fontFamily: 'IBMPlexMono',
             fontFeatures: [FontFeature.tabularFigures()],
@@ -1385,10 +1402,10 @@ class _ImportEmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.5),
+          color: context.colors.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
@@ -1397,17 +1414,17 @@ class _ImportEmptyState extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer.withValues(alpha: 0.18),
+              color: context.colors.primaryContainer.withValues(alpha: 0.18),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.primary, size: 24),
+            child: Icon(icon, color: context.colors.primary, size: 24),
           ),
           const SizedBox(height: 10),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.onSurface,
+            style: TextStyle(
+              color: context.colors.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
@@ -1416,8 +1433,8 @@ class _ImportEmptyState extends StatelessWidget {
           Text(
             description,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.onSurfaceVariant,
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
               fontSize: 13,
               height: 1.45,
             ),
@@ -1453,19 +1470,19 @@ class _ActiveJobCard extends StatelessWidget {
         : '${(progress * 100).toStringAsFixed(0)}%';
     final telemetry = _telemetryLine(context, job, percent);
     final accent = switch (job.status) {
-      ImportStatus.muxing || ImportStatus.converting => AppColors.tertiary,
-      ImportStatus.saving || ImportStatus.indexing => AppColors.success,
-      _ => AppColors.primary,
+      ImportStatus.muxing || ImportStatus.converting => context.colors.tertiary,
+      ImportStatus.saving || ImportStatus.indexing => context.colors.success,
+      _ => context.colors.primary,
     };
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: highlighted
-              ? AppColors.primary
+              ? context.colors.primary
               : accent.withValues(alpha: 0.45),
           width: highlighted ? 1.5 : 1,
         ),
@@ -1492,8 +1509,8 @@ class _ActiveJobCard extends StatelessWidget {
                       autoDirection: true,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.onSurface,
+                      style: TextStyle(
+                        color: context.colors.onSurface,
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1503,8 +1520,8 @@ class _ActiveJobCard extends StatelessWidget {
                       _activeFormatLine(context, job),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.primary,
+                      style: TextStyle(
+                        color: context.colors.primary,
                         fontSize: 13,
                       ),
                     ),
@@ -1515,7 +1532,7 @@ class _ActiveJobCard extends StatelessWidget {
                 onPressed: onCancel,
                 tooltip: tr(context, 'إلغاء'),
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close_rounded, color: AppColors.error),
+                icon: Icon(Icons.close_rounded, color: context.colors.error),
               ),
             ],
           ),
@@ -1525,18 +1542,16 @@ class _ActiveJobCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: indeterminate ? null : progress,
               minHeight: 5,
-              backgroundColor: AppColors.surfaceContainerHighest,
-              valueColor: const AlwaysStoppedAnimation(
-                AppColors.primaryContainer,
-              ),
+              backgroundColor: context.colors.surfaceContainerHighest,
+              valueColor: AlwaysStoppedAnimation(context.colors.primary),
             ),
           ),
           if (telemetry.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               telemetry,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 12,
                 fontFamily: 'IBMPlexMono',
               ),
@@ -1575,10 +1590,11 @@ class _HistoryJobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompleted = job.status == ImportStatus.completed;
     final statusColor = switch (job.status) {
-      ImportStatus.completed => AppColors.success,
-      ImportStatus.failed => AppColors.error,
-      _ => AppColors.outline,
+      ImportStatus.completed => context.colors.success,
+      ImportStatus.failed => context.colors.error,
+      _ => context.colors.outline,
     };
     final statusText = _statusLabel(job.status);
     final subtitleParts = <String>[
@@ -1593,12 +1609,12 @@ class _HistoryJobCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: highlighted
-              ? AppColors.primary
-              : AppColors.outlineVariant.withValues(alpha: 0.5),
+              ? context.colors.primary
+              : context.colors.outlineVariant.withValues(alpha: 0.5),
           width: highlighted ? 1.5 : 1,
         ),
       ),
@@ -1624,8 +1640,8 @@ class _HistoryJobCard extends StatelessWidget {
                       autoDirection: true,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.onSurface,
+                      style: TextStyle(
+                        color: context.colors.onSurface,
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1636,8 +1652,8 @@ class _HistoryJobCard extends StatelessWidget {
                         subtitleParts.join(' • '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.onSurfaceVariant,
+                        style: TextStyle(
+                          color: context.colors.onSurfaceVariant,
                           fontSize: 13,
                         ),
                       ),
@@ -1646,12 +1662,19 @@ class _HistoryJobCard extends StatelessWidget {
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (isCompleted)
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 16,
+                            color: context.colors.success,
+                          ),
                         _StatusChip(label: statusText, color: statusColor),
                         if ((job.selectedFormat?.label ?? '').isNotEmpty)
                           _StatusChip(
                             label: tr(context, job.selectedFormat!.label),
-                            color: AppColors.primary,
+                            color: context.colors.primary,
                           ),
                       ],
                     ),
@@ -1665,8 +1688,8 @@ class _HistoryJobCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               job.error!,
-              style: const TextStyle(
-                color: AppColors.error,
+              style: TextStyle(
+                color: context.colors.error,
                 fontSize: 13,
                 height: 1.4,
               ),
@@ -1677,8 +1700,8 @@ class _HistoryJobCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               job.libraryIndexingWarning ?? ImportJob.indexingWarningMessage,
-              style: const TextStyle(
-                color: AppColors.tertiary,
+              style: TextStyle(
+                color: context.colors.tertiary,
                 fontSize: 13,
                 height: 1.4,
                 fontWeight: FontWeight.w500,
@@ -1694,8 +1717,8 @@ class _HistoryJobCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textDirection: TextDirection.ltr,
-              style: const TextStyle(
-                color: AppColors.outline,
+              style: TextStyle(
+                color: context.colors.outline,
                 fontSize: 12,
                 fontFamily: 'IBMPlexMono',
               ),
@@ -1703,8 +1726,8 @@ class _HistoryJobCard extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               job.isShared ? 'الموقع: Music/Voxa' : 'الموقع: مجلد Voxa الخاص',
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 12,
               ),
             ),
@@ -1745,10 +1768,10 @@ class _HistoryJobCard extends StatelessWidget {
                               : (added ? 'في المكتبة' : 'المكتبة'),
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          disabledForegroundColor: AppColors.success,
-                          side: const BorderSide(
-                            color: AppColors.outlineVariant,
+                          foregroundColor: context.colors.primary,
+                          disabledForegroundColor: context.colors.success,
+                          side: BorderSide(
+                            color: context.colors.outlineVariant,
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -1759,9 +1782,9 @@ class _HistoryJobCard extends StatelessWidget {
                         icon: const Icon(Icons.library_add_rounded, size: 18),
                         label: const Text('إعادة إضافة للمكتبة'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.tertiary,
-                          side: const BorderSide(
-                            color: AppColors.outlineVariant,
+                          foregroundColor: context.colors.tertiary,
+                          side: BorderSide(
+                            color: context.colors.outlineVariant,
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -1772,9 +1795,9 @@ class _HistoryJobCard extends StatelessWidget {
                         icon: const Icon(Icons.refresh_rounded, size: 18),
                         label: const Text('إعادة المحاولة'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(
-                            color: AppColors.outlineVariant,
+                          foregroundColor: context.colors.primary,
+                          side: BorderSide(
+                            color: context.colors.outlineVariant,
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -1785,18 +1808,18 @@ class _HistoryJobCard extends StatelessWidget {
               IconButton(
                 onPressed: onRemoveFromHistory,
                 tooltip: tr(context, 'إزالة من السجل'),
-                icon: const Icon(
+                icon: Icon(
                   Icons.playlist_remove_rounded,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.colors.onSurfaceVariant,
                 ),
               ),
               if (job.filePath != null)
                 IconButton(
                   onPressed: onDeleteFile,
                   tooltip: tr(context, 'حذف الملف الصوتي'),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
-                    color: AppColors.error,
+                    color: context.colors.error,
                   ),
                 ),
             ],

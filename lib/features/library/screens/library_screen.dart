@@ -4,6 +4,7 @@ import 'package:voxa/app/localization/localized_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/services/library_path_utils.dart';
 import '../../../core/widgets/selection_app_bar.dart';
 import '../../../core/widgets/track_artwork.dart';
 import '../../../providers/import_provider.dart';
@@ -13,14 +14,41 @@ import '../../../providers/playlists_provider.dart';
 import '../../../data/models/models.dart';
 import '../../home/screens/home_shell.dart';
 import '../../import/screens/import_center_screen.dart';
+import '../utils/library_query.dart';
+import 'duplicate_tracks_screen.dart';
+import 'folder_management_screen.dart';
 
-enum _SortMode {
-  newest('الأحدث إضافة'),
-  name('الاسم'),
-  artist('الفنان');
+class _SortMenuValue {
+  final LibrarySortMode? mode;
+  final bool toggleDirection;
 
-  final String label;
-  const _SortMode(this.label);
+  const _SortMenuValue.sort(LibrarySortMode this.mode)
+    : toggleDirection = false;
+  const _SortMenuValue.toggle() : mode = null, toggleDirection = true;
+}
+
+String librarySourceLabel(LibrarySourceFilter source) {
+  switch (source) {
+    case LibrarySourceFilter.all:
+      return 'الكل';
+    case LibrarySourceFilter.imported:
+      return 'المستوردة';
+    case LibrarySourceFilter.device:
+      return 'ملفات الجهاز';
+  }
+}
+
+String libraryDurationLabel(LibraryDurationFilter duration) {
+  switch (duration) {
+    case LibraryDurationFilter.any:
+      return 'أي مدة';
+    case LibraryDurationFilter.short:
+      return 'قصيرة (أقل من 5 د)';
+    case LibraryDurationFilter.medium:
+      return 'متوسطة (5–20 د)';
+    case LibraryDurationFilter.long:
+      return 'طويلة (أكثر من 20 د)';
+  }
 }
 
 class LibraryScreen extends StatefulWidget {
@@ -32,8 +60,11 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tab;
+  final TextEditingController _searchController = TextEditingController();
   String _query = '';
-  _SortMode _sort = _SortMode.newest;
+  LibrarySortMode _sort = LibrarySortMode.newest;
+  bool _ascending = false;
+  LibraryFilters _filters = LibraryFilters.empty;
   final Set<int> _selectedTrackIds = <int>{};
 
   void _startTrackSelection(Track track) {
@@ -73,6 +104,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   void dispose() {
     _tab.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -88,7 +120,20 @@ class _LibraryScreenState extends State<LibraryScreen>
       (provider) => provider.loading,
     );
     final player = context.read<PlayerProvider>();
-    final visibleTracks = _sorted(_filtered(tracks));
+    final favorites = _watchFavorites();
+    final filteredTracks = filterLibraryTracks(
+      tracks,
+      query: _query,
+      filters: _filters,
+      isFavorite: (id) => favorites.contains(id),
+    );
+    final visibleTracks = sortLibraryTracks(
+      filteredTracks,
+      _sort,
+      ascending: _ascending,
+    );
+    final noMatches = tracks.isNotEmpty && filteredTracks.isEmpty;
+    final duplicateCount = lib.duplicateGroups.length;
     final selectedTracks = tracks
         .where((t) => _selectedTrackIds.contains(t.id))
         .toList(growable: false);
@@ -97,6 +142,8 @@ class _LibraryScreenState extends State<LibraryScreen>
       tracks: visibleTracks,
       onRefresh: lib.refresh,
       loading: loading,
+      noMatches: noMatches,
+      onReset: _resetFilters,
       selectionMode: selectionMode,
       selectedIds: _selectedTrackIds,
       onStartSelection: _startTrackSelection,
@@ -105,7 +152,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     // Use Material (not Container) as the painted surface so the ListTiles in
     // the tabs draw their ink on this surface instead of behind it.
     return Material(
-      color: AppColors.surface,
+      color: context.colors.surface,
       child: Column(
         children: [
           if (selectionMode)
@@ -124,9 +171,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                 actions: [
                   IconButton(
                     tooltip: tr(context, 'حذف المحدد'),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline_rounded,
-                      color: AppColors.error,
+                      color: context.colors.error,
                     ),
                     onPressed: () =>
                         _deleteSelectedTracks(context, selectedTracks),
@@ -150,8 +197,8 @@ class _LibraryScreenState extends State<LibraryScreen>
                             children: [
                               Text(
                                 tr(context, 'مكتبة الأصوات'),
-                                style: const TextStyle(
-                                  color: AppColors.onSurface,
+                                style: TextStyle(
+                                  color: context.colors.onSurface,
                                   fontSize: 26,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -159,21 +206,45 @@ class _LibraryScreenState extends State<LibraryScreen>
                               const SizedBox(height: 4),
                               Text(
                                 tr(context, '${tracks.length} صوت محلي'),
-                                style: const TextStyle(
-                                  color: AppColors.onSurfaceVariant,
+                                style: TextStyle(
+                                  color: context.colors.onSurfaceVariant,
                                   fontSize: 13,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        IconButton(
+                          tooltip: tr(context, 'إدارة مجلدات الفحص'),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _openFolderManagement,
+                          icon: Icon(
+                            Icons.folder_open_rounded,
+                            color: context.colors.primary,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: tr(context, 'الملفات المكررة'),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _openDuplicates,
+                          icon: Badge(
+                            isLabelVisible: duplicateCount > 0,
+                            label: Text('$duplicateCount'),
+                            backgroundColor: context.colors.primary,
+                            textColor: context.colors.onPrimary,
+                            child: Icon(
+                              Icons.copy_all_rounded,
+                              color: context.colors.primary,
+                            ),
+                          ),
+                        ),
                         if (loading)
-                          const SizedBox(
+                          SizedBox(
                             width: 24,
                             height: 24,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.primary,
+                              color: context.colors.primary,
                             ),
                           ),
                       ],
@@ -185,17 +256,30 @@ class _LibraryScreenState extends State<LibraryScreen>
                       vertical: 8,
                     ),
                     child: TextField(
+                      controller: _searchController,
                       onChanged: (v) => setState(() => _query = v),
-                      style: const TextStyle(color: AppColors.onSurface),
+                      textInputAction: TextInputAction.search,
+                      style: TextStyle(color: context.colors.onSurface),
                       decoration: InputDecoration(
                         hintText: tr(context, 'ابحث داخل المكتبة...'),
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.search,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.colors.onSurfaceVariant,
                         ),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: tr(context, 'مسح البحث'),
+                                onPressed: _clearSearch,
+                                icon: Icon(
+                                  Icons.close_rounded,
+                                  color: context.colors.onSurfaceVariant,
+                                ),
+                              ),
                       ),
                     ),
                   ),
+                  if (_filters.isActive) _activeFiltersRow(context),
                   TabBar(
                     controller: _tab,
                     isScrollable: true,
@@ -217,23 +301,63 @@ class _LibraryScreenState extends State<LibraryScreen>
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final compact = constraints.maxWidth < 340;
-                        final canShuffle = tracks.isNotEmpty;
+                        final canShuffle = filteredTracks.isNotEmpty;
                         final shuffle = canShuffle
                             ? () => player.playAll(
-                                _filtered(tracks),
+                                filteredTracks,
                                 shuffleFirst: true,
                               )
                             : null;
-                        final sortChip = PopupMenuButton<_SortMode>(
-                          initialValue: _sort,
-                          onSelected: (v) => setState(() => _sort = v),
-                          color: AppColors.surfaceContainerHigh,
-                          itemBuilder: (_) => [
-                            for (final mode in _SortMode.values)
+                        final sortChip = PopupMenuButton<_SortMenuValue>(
+                          tooltip: tr(context, 'ترتيب'),
+                          onSelected: (v) {
+                            if (v.toggleDirection) {
+                              setState(() => _ascending = !_ascending);
+                            } else if (v.mode != null) {
+                              _selectSort(v.mode!);
+                            }
+                          },
+                          color: context.colors.surfaceContainerHigh,
+                          itemBuilder: (menuContext) => [
+                            for (final mode in LibrarySortMode.values)
                               PopupMenuItem(
-                                value: mode,
-                                child: Text(tr(context, mode.label)),
+                                value: _SortMenuValue.sort(mode),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 22,
+                                      child: mode == _sort
+                                          ? Icon(
+                                              Icons.check_rounded,
+                                              size: 18,
+                                              color: context.colors.primary,
+                                            )
+                                          : null,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(tr(context, mode.label)),
+                                    ),
+                                  ],
+                                ),
                               ),
+                            const PopupMenuDivider(),
+                            PopupMenuItem(
+                              value: const _SortMenuValue.toggle(),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.swap_vert_rounded,
+                                    size: 18,
+                                    color: context.colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(tr(context, 'عكس الاتجاه')),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -241,19 +365,19 @@ class _LibraryScreenState extends State<LibraryScreen>
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceContainer,
+                              color: context.colors.surfaceContainer,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: AppColors.outlineVariant,
+                                color: context.colors.outlineVariant,
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.sort_rounded,
                                   size: 18,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.colors.onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
@@ -264,19 +388,61 @@ class _LibraryScreenState extends State<LibraryScreen>
                                       '${tr(context, 'ترتيب')}: ${tr(context, _sort.label)}',
                                       maxLines: 1,
                                       softWrap: false,
-                                      style: const TextStyle(
-                                        color: AppColors.onSurfaceVariant,
+                                      style: TextStyle(
+                                        color: context.colors.onSurfaceVariant,
                                         fontSize: 13,
                                       ),
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  _ascending
+                                      ? Icons.arrow_upward_rounded
+                                      : Icons.arrow_downward_rounded,
+                                  size: 16,
+                                  color: context.colors.onSurfaceVariant,
+                                ),
                               ],
                             ),
                           ),
                         );
-                        // Let the sort chip keep its full label; the shuffle
-                        // action wraps onto its own line when both do not fit.
+                        final filterButton = OutlinedButton.icon(
+                          onPressed: () => _openFilterSheet(tracks),
+                          icon: const Icon(Icons.tune_rounded, size: 18),
+                          label: Text(
+                            tr(
+                              context,
+                              _filters.activeCount > 0
+                                  ? 'تصفية (${_filters.activeCount})'
+                                  : 'تصفية',
+                            ),
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _filters.isActive
+                                ? context.colors.primary
+                                : context.colors.onSurfaceVariant,
+                            backgroundColor: context.colors.surfaceContainer,
+                            side: BorderSide(
+                              color: _filters.isActive
+                                  ? context.colors.primary
+                                  : context.colors.outlineVariant,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(0, 40),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        );
+                        // Let the sort chip keep its full label; the actions
+                        // wrap onto their own line when both do not fit.
                         return Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -284,15 +450,17 @@ class _LibraryScreenState extends State<LibraryScreen>
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             sortChip,
+                            filterButton,
                             if (compact)
                               IconButton(
                                 onPressed: shuffle,
                                 tooltip: tr(context, 'تشغيل عشوائي'),
                                 style: IconButton.styleFrom(
-                                  foregroundColor: AppColors.primary,
-                                  backgroundColor: AppColors.surfaceContainer,
-                                  side: const BorderSide(
-                                    color: AppColors.outlineVariant,
+                                  foregroundColor: context.colors.primary,
+                                  backgroundColor:
+                                      context.colors.surfaceContainer,
+                                  side: BorderSide(
+                                    color: context.colors.outlineVariant,
                                   ),
                                   minimumSize: const Size(44, 40),
                                 ),
@@ -314,7 +482,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                                   softWrap: false,
                                 ),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.primary,
+                                  foregroundColor: context.colors.primary,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 14,
                                     vertical: 8,
@@ -340,16 +508,21 @@ class _LibraryScreenState extends State<LibraryScreen>
                     children: [
                       songsTab,
                       _AlbumsTab(
-                        tracks: _filtered(tracks),
+                        tracks: filteredTracks,
                         onRefresh: lib.refresh,
+                        noMatches: noMatches,
                       ),
                       _ArtistsTab(
-                        tracks: _filtered(tracks),
+                        tracks: filteredTracks,
                         onRefresh: lib.refresh,
+                        noMatches: noMatches,
                       ),
                       _FoldersTab(
-                        tracks: _filtered(tracks),
+                        tracks: filteredTracks,
                         onRefresh: lib.refresh,
+                        noMatches: noMatches,
+                        onExcludeFolder: _excludeFolder,
+                        onRestrictFolder: _restrictFolder,
                       ),
                     ],
                   ),
@@ -359,30 +532,361 @@ class _LibraryScreenState extends State<LibraryScreen>
     );
   }
 
-  List<Track> _filtered(List<Track> tracks) {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return tracks;
-    return tracks
-        .where(
-          (t) =>
-              t.title.toLowerCase().contains(q) ||
-              t.artist.toLowerCase().contains(q) ||
-              t.album.toLowerCase().contains(q),
-        )
-        .toList();
+  Set<int> _watchFavorites() {
+    try {
+      return context.watch<PlaylistsProvider>().favorites;
+    } catch (_) {
+      return const <int>{};
+    }
   }
 
-  List<Track> _sorted(List<Track> tracks) {
-    final list = List<Track>.from(tracks);
-    switch (_sort) {
-      case _SortMode.name:
-        list.sort((a, b) => a.titleOrUnknown.compareTo(b.titleOrUnknown));
-      case _SortMode.artist:
-        list.sort((a, b) => a.artistOrUnknown.compareTo(b.artistOrUnknown));
-      case _SortMode.newest:
-        list.sort((a, b) => (b.dateAdded ?? 0).compareTo(a.dateAdded ?? 0));
+  bool _defaultAscending(LibrarySortMode mode) {
+    switch (mode) {
+      case LibrarySortMode.newest:
+      case LibrarySortMode.duration:
+        return false;
+      case LibrarySortMode.oldest:
+      case LibrarySortMode.name:
+      case LibrarySortMode.artist:
+      case LibrarySortMode.album:
+      case LibrarySortMode.folder:
+      case LibrarySortMode.format:
+        return true;
     }
+  }
+
+  void _selectSort(LibrarySortMode mode) {
+    setState(() {
+      _sort = mode;
+      _ascending = _defaultAscending(mode);
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _filters = LibraryFilters.empty;
+    });
+  }
+
+  void _openFolderManagement() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const FolderManagementScreen()));
+  }
+
+  void _openDuplicates() {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const DuplicateTracksScreen()));
+  }
+
+  Future<void> _openFilterSheet(List<Track> tracks) async {
+    final formats = _availableFormats(tracks);
+    final result = await showModalBottomSheet<LibraryFilters>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.colors.surfaceContainer,
+      builder: (_) => _LibraryFilterSheet(initial: _filters, formats: formats),
+    );
+    if (result != null && mounted) {
+      setState(() => _filters = result);
+    }
+  }
+
+  List<String> _availableFormats(List<Track> tracks) {
+    final formats = <String>{};
+    for (final track in tracks) {
+      final format = trackFormatKey(track);
+      if (format.isNotEmpty) formats.add(format);
+    }
+    final list = formats.toList()..sort();
     return list;
+  }
+
+  Future<void> _excludeFolder(String folder) async {
+    final library = context.read<LibraryProvider>();
+    await library.addExcludedFolder(folder);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 5),
+        persist: false,
+        content: Text(tr(context, 'تم استبعاد المجلد من المكتبة.')),
+        action: SnackBarAction(
+          label: tr(context, 'تراجع'),
+          onPressed: () => library.removeExcludedFolder(folder),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _restrictFolder(String folder) async {
+    final library = context.read<LibraryProvider>();
+    await library.setIncludedFolderOnly(folder);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 3),
+        persist: false,
+        content: Text(tr(context, 'تم تحديث قواعد المجلدات.')),
+      ),
+    );
+  }
+
+  Widget _activeFiltersRow(BuildContext context) {
+    final chips = <Widget>[];
+    void addChip(String label, LibraryFilters next) {
+      chips.add(
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: InputChip(
+            label: Text(tr(context, label)),
+            onDeleted: () => setState(() => _filters = next),
+            deleteIcon: const Icon(Icons.close_rounded, size: 16),
+            visualDensity: VisualDensity.compact,
+          ),
+        ),
+      );
+    }
+
+    if (_filters.favoritesOnly) {
+      addChip('المفضلة فقط', _filters.copyWith(favoritesOnly: false));
+    }
+    if (_filters.source != LibrarySourceFilter.all) {
+      addChip(
+        librarySourceLabel(_filters.source),
+        _filters.copyWith(source: LibrarySourceFilter.all),
+      );
+    }
+    if (_filters.duration != LibraryDurationFilter.any) {
+      addChip(
+        libraryDurationLabel(_filters.duration),
+        _filters.copyWith(duration: LibraryDurationFilter.any),
+      );
+    }
+    if (_filters.format.isNotEmpty) {
+      addChip(
+        _filters.format == 'other'
+            ? tr(context, 'أخرى')
+            : _filters.format.toUpperCase(),
+        _filters.copyWith(format: ''),
+      );
+    }
+    chips.add(
+      ActionChip(
+        onPressed: _resetFilters,
+        avatar: const Icon(Icons.filter_alt_off_outlined, size: 16),
+        label: Text(tr(context, 'إعادة تعيين')),
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+      child: Row(children: chips),
+    );
+  }
+}
+
+class _LibraryFilterSheet extends StatefulWidget {
+  final LibraryFilters initial;
+  final List<String> formats;
+
+  const _LibraryFilterSheet({required this.initial, required this.formats});
+
+  @override
+  State<_LibraryFilterSheet> createState() => _LibraryFilterSheetState();
+}
+
+class _LibraryFilterSheetState extends State<_LibraryFilterSheet> {
+  late LibraryFilters _draft;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = widget.initial;
+  }
+
+  void _apply() => Navigator.pop(context, _draft);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final height = MediaQuery.sizeOf(context).height;
+    Widget chip(String label, bool selected, VoidCallback onTap) {
+      return ChoiceChip(
+        label: Text(tr(context, label)),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      );
+    }
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.5,
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: height * 0.86),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'تصفية المكتبة',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _draft = LibraryFilters.empty),
+                      child: const Text('إعادة تعيين'),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: colors.outlineVariant),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          chip(
+                            'المفضلة فقط',
+                            _draft.favoritesOnly,
+                            () => setState(
+                              () => _draft = _draft.copyWith(
+                                favoritesOnly: !_draft.favoritesOnly,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const _FilterSectionTitle('المصدر'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final source in LibrarySourceFilter.values)
+                            chip(
+                              librarySourceLabel(source),
+                              _draft.source == source,
+                              () => setState(
+                                () => _draft = _draft.copyWith(source: source),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const _FilterSectionTitle('المدة'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final duration in LibraryDurationFilter.values)
+                            chip(
+                              libraryDurationLabel(duration),
+                              _draft.duration == duration,
+                              () => setState(
+                                () => _draft = _draft.copyWith(
+                                  duration: duration,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (widget.formats.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        const _FilterSectionTitle('الصيغة'),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            chip(
+                              'كل الصيغ',
+                              _draft.format.isEmpty,
+                              () => setState(
+                                () => _draft = _draft.copyWith(format: ''),
+                              ),
+                            ),
+                            for (final format in widget.formats)
+                              chip(
+                                format == 'other'
+                                    ? tr(context, 'أخرى')
+                                    : format.toUpperCase(),
+                                _draft.format == format,
+                                () => setState(
+                                  () =>
+                                      _draft = _draft.copyWith(format: format),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Divider(height: 1, color: colors.outlineVariant),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _apply,
+                    child: const Text('تطبيق الفلاتر'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterSectionTitle extends StatelessWidget {
+  final String label;
+  const _FilterSectionTitle(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        color: context.colors.onSurface,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+    );
   }
 }
 
@@ -390,6 +894,8 @@ class _SongsTab extends StatelessWidget {
   final List<Track> tracks;
   final Future<void> Function() onRefresh;
   final bool loading;
+  final bool noMatches;
+  final VoidCallback? onReset;
   final bool selectionMode;
   final Set<int> selectedIds;
   final ValueChanged<Track> onStartSelection;
@@ -398,6 +904,8 @@ class _SongsTab extends StatelessWidget {
     required this.tracks,
     required this.onRefresh,
     required this.loading,
+    this.noMatches = false,
+    this.onReset,
     this.selectionMode = false,
     this.selectedIds = const <int>{},
     required this.onStartSelection,
@@ -411,8 +919,8 @@ class _SongsTab extends StatelessWidget {
     final headerCount = selectionMode ? 0 : 1;
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: AppColors.primary,
-      backgroundColor: AppColors.surfaceContainer,
+      color: context.colors.primary,
+      backgroundColor: context.colors.surfaceContainer,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         // Header (playlists, favorites, recently played) + songs or empty CTA.
@@ -426,29 +934,64 @@ class _SongsTab extends StatelessWidget {
             );
           }
           if (showEmpty) {
+            if (noMatches) {
+              return Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 56,
+                      color: context.colors.outline,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      tr(context, 'لا توجد نتائج مطابقة للبحث.'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: context.colors.onSurface,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (onReset != null) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: onReset,
+                        icon: const Icon(
+                          Icons.filter_alt_off_outlined,
+                          size: 18,
+                        ),
+                        label: Text(tr(context, 'إعادة تعيين')),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }
             return Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.library_music_outlined,
                     size: 56,
-                    color: AppColors.outline,
+                    color: context.colors.outline,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'لا توجد أصوات لعرضها',
                     style: TextStyle(
-                      color: AppColors.onSurface,
+                      color: context.colors.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'تأكد من منح الإذن أو أضف ملفات صوتية إلى جهازك.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.onSurfaceVariant),
+                    style: TextStyle(color: context.colors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
@@ -475,20 +1018,26 @@ class _SongsTab extends StatelessWidget {
                 ? () => onToggleSelection(t)
                 : () => onStartSelection(t),
             selected: isSelected,
-            selectedTileColor: AppColors.primaryContainer.withValues(
+            selectedTileColor: context.colors.primaryContainer.withValues(
               alpha: 0.20,
             ),
+            minVerticalPadding: 4,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 2,
+            ),
+            visualDensity: const VisualDensity(vertical: -1),
             leading: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               child: TrackArtwork(
                 id: t.id,
-                width: 48,
-                height: 48,
+                width: 56,
+                height: 56,
                 placeholder: Container(
-                  width: 48,
-                  height: 48,
-                  color: AppColors.surfaceContainerHigh,
-                  child: const Icon(Icons.music_note, color: AppColors.primary),
+                  width: 56,
+                  height: 56,
+                  color: context.colors.surfaceContainerHigh,
+                  child: Icon(Icons.music_note, color: context.colors.primary),
                 ),
               ),
             ),
@@ -497,8 +1046,8 @@ class _SongsTab extends StatelessWidget {
               autoDirection: true,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurface,
+              style: TextStyle(
+                color: context.colors.onSurface,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -506,8 +1055,8 @@ class _SongsTab extends StatelessWidget {
               '${t.artistOrUnknown} • ${_fmt(t.duration)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 13,
               ),
             ),
@@ -517,13 +1066,13 @@ class _SongsTab extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked_rounded,
                     color: isSelected
-                        ? AppColors.primary
-                        : AppColors.onSurfaceVariant,
+                        ? context.colors.primary
+                        : context.colors.onSurfaceVariant,
                   )
                 : IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.colors.onSurfaceVariant,
                     ),
                     onPressed: () => showTrackOptions(context, t),
                   ),
@@ -537,7 +1086,12 @@ class _SongsTab extends StatelessWidget {
 class _AlbumsTab extends StatelessWidget {
   final List<Track> tracks;
   final Future<void> Function() onRefresh;
-  const _AlbumsTab({required this.tracks, required this.onRefresh});
+  final bool noMatches;
+  const _AlbumsTab({
+    required this.tracks,
+    required this.onRefresh,
+    this.noMatches = false,
+  });
   @override
   Widget build(BuildContext context) {
     final albums = <String, List<Track>>{};
@@ -547,17 +1101,17 @@ class _AlbumsTab extends StatelessWidget {
     final entries = albums.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     if (entries.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'لا توجد ألبومات',
-          style: TextStyle(color: AppColors.onSurfaceVariant),
+          noMatches ? 'لا توجد نتائج مطابقة للبحث.' : 'لا توجد ألبومات',
+          style: TextStyle(color: context.colors.onSurfaceVariant),
         ),
       );
     }
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: AppColors.primary,
-      backgroundColor: AppColors.surfaceContainer,
+      color: context.colors.primary,
+      backgroundColor: context.colors.surfaceContainer,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 96),
@@ -585,8 +1139,8 @@ class _AlbumsTab extends StatelessWidget {
                 placeholder: Container(
                   width: 52,
                   height: 52,
-                  color: AppColors.surfaceContainerHigh,
-                  child: const Icon(Icons.album, color: AppColors.primary),
+                  color: context.colors.surfaceContainerHigh,
+                  child: Icon(Icons.album, color: context.colors.primary),
                 ),
               ),
             ),
@@ -595,8 +1149,8 @@ class _AlbumsTab extends StatelessWidget {
               autoDirection: true,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurface,
+              style: TextStyle(
+                color: context.colors.onSurface,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -607,8 +1161,8 @@ class _AlbumsTab extends StatelessWidget {
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 13,
               ),
             ),
@@ -616,7 +1170,7 @@ class _AlbumsTab extends StatelessWidget {
               Directionality.of(context) == TextDirection.rtl
                   ? Icons.chevron_left
                   : Icons.chevron_right,
-              color: AppColors.onSurfaceVariant,
+              color: context.colors.onSurfaceVariant,
             ),
           );
         },
@@ -628,7 +1182,12 @@ class _AlbumsTab extends StatelessWidget {
 class _ArtistsTab extends StatelessWidget {
   final List<Track> tracks;
   final Future<void> Function() onRefresh;
-  const _ArtistsTab({required this.tracks, required this.onRefresh});
+  final bool noMatches;
+  const _ArtistsTab({
+    required this.tracks,
+    required this.onRefresh,
+    this.noMatches = false,
+  });
   @override
   Widget build(BuildContext context) {
     final map = <String, List<Track>>{};
@@ -638,17 +1197,17 @@ class _ArtistsTab extends StatelessWidget {
     final entries = map.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     if (entries.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'لا يوجد فنانون',
-          style: TextStyle(color: AppColors.onSurfaceVariant),
+          noMatches ? 'لا توجد نتائج مطابقة للبحث.' : 'لا يوجد فنانون',
+          style: TextStyle(color: context.colors.onSurfaceVariant),
         ),
       );
     }
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: AppColors.primary,
-      backgroundColor: AppColors.surfaceContainer,
+      color: context.colors.primary,
+      backgroundColor: context.colors.surfaceContainer,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 96),
@@ -676,8 +1235,8 @@ class _ArtistsTab extends StatelessWidget {
                 placeholder: Container(
                   width: 52,
                   height: 52,
-                  color: AppColors.surfaceContainerHigh,
-                  child: const Icon(Icons.person, color: AppColors.primary),
+                  color: context.colors.surfaceContainerHigh,
+                  child: Icon(Icons.person, color: context.colors.primary),
                 ),
               ),
             ),
@@ -686,8 +1245,8 @@ class _ArtistsTab extends StatelessWidget {
               autoDirection: true,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurface,
+              style: TextStyle(
+                color: context.colors.onSurface,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -695,8 +1254,8 @@ class _ArtistsTab extends StatelessWidget {
               tr(context, '${e.value.length} صوت'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 13,
               ),
             ),
@@ -704,7 +1263,7 @@ class _ArtistsTab extends StatelessWidget {
               Directionality.of(context) == TextDirection.rtl
                   ? Icons.chevron_left
                   : Icons.chevron_right,
-              color: AppColors.onSurfaceVariant,
+              color: context.colors.onSurfaceVariant,
             ),
           );
         },
@@ -716,41 +1275,63 @@ class _ArtistsTab extends StatelessWidget {
 class _FoldersTab extends StatelessWidget {
   final List<Track> tracks;
   final Future<void> Function() onRefresh;
-  const _FoldersTab({required this.tracks, required this.onRefresh});
+  final bool noMatches;
+  final Future<void> Function(String folder) onExcludeFolder;
+  final Future<void> Function(String folder) onRestrictFolder;
+  const _FoldersTab({
+    required this.tracks,
+    required this.onRefresh,
+    this.noMatches = false,
+    required this.onExcludeFolder,
+    required this.onRestrictFolder,
+  });
+
   @override
   Widget build(BuildContext context) {
     final map = <String, List<Track>>{};
     for (final t in tracks) {
-      final key = t.albumOrUnknown; // simple grouping; real folder path not always available from content URI
+      // Group by the real filesystem folder when MediaStore/SAF exposed one.
+      // Opaque content URIs without a path are grouped separately instead of
+      // pretending the album name is a folder.
+      final key = realFolderPathForTrack(t) ?? '';
       map.putIfAbsent(key, () => []).add(t);
     }
     final entries = map.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
+      ..sort((a, b) {
+        if (a.key.isEmpty != b.key.isEmpty) return a.key.isEmpty ? 1 : -1;
+        return normalizeSearchText(folderNameFromPath(a.key))
+            .compareTo(normalizeSearchText(folderNameFromPath(b.key)));
+      });
     if (entries.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'لا توجد مجلدات',
-          style: TextStyle(color: AppColors.onSurfaceVariant),
+          noMatches ? 'لا توجد نتائج مطابقة للبحث.' : 'لا توجد مجلدات',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.colors.onSurfaceVariant),
         ),
       );
     }
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: AppColors.primary,
-      backgroundColor: AppColors.surfaceContainer,
+      color: context.colors.primary,
+      backgroundColor: context.colors.surfaceContainer,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 96),
         itemCount: entries.length,
         itemBuilder: (context, i) {
           final e = entries[i];
+          final real = e.key;
+          final name = real.isEmpty
+              ? tr(context, 'مجلد غير معروف')
+              : folderNameFromPath(real);
           return ListTile(
-            key: ValueKey('folder-${e.key}'),
+            key: ValueKey('folder-${real.isEmpty ? '__unknown__' : real}'),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => _TrackGroupScreen(
-                  title: e.key,
-                  subtitle: 'مجلد • ${e.value.length} ملف',
+                  title: name,
+                  subtitle: '${e.value.length} ملف صوتي',
                   tracks: e.value,
                 ),
               ),
@@ -759,36 +1340,82 @@ class _FoldersTab extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHigh,
+                color: context.colors.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.folder, color: AppColors.primary),
+              child: Icon(
+                real.isEmpty ? Icons.folder_off_outlined : Icons.folder_rounded,
+                color: context.colors.primary,
+              ),
             ),
             title: Text(
-              e.key,
+              name,
               autoDirection: true,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurface,
+              style: TextStyle(
+                color: context.colors.onSurface,
                 fontWeight: FontWeight.w500,
               ),
             ),
-            subtitle: Text(
-              tr(context, '${e.value.length} ملف صوتي'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
-                fontSize: 13,
-              ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr(context, '${e.value.length} ملف صوتي'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
+                ),
+                if (real.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    real,
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.colors.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            trailing: Icon(
-              Directionality.of(context) == TextDirection.rtl
-                  ? Icons.chevron_left
-                  : Icons.chevron_right,
-              color: AppColors.onSurfaceVariant,
-            ),
+            trailing: real.isEmpty
+                ? Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left
+                        : Icons.chevron_right,
+                    color: context.colors.onSurfaceVariant,
+                  )
+                : PopupMenuButton<String>(
+                    tooltip: tr(context, 'خيارات المجلد'),
+                    icon: Icon(
+                      Icons.more_vert,
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                    onSelected: (value) {
+                      if (value == 'exclude') {
+                        onExcludeFolder(real);
+                      } else if (value == 'only') {
+                        onRestrictFolder(real);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'only',
+                        child: Text(tr(context, 'قصر الفحص على هذا المجلد')),
+                      ),
+                      PopupMenuItem(
+                        value: 'exclude',
+                        child: Text(tr(context, 'استبعاد من الفحص')),
+                      ),
+                    ],
+                  ),
           );
         },
       ),
@@ -840,7 +1467,7 @@ class _TrackGroupScreenState extends State<_TrackGroupScreen> {
         .toList(growable: false);
     final selectionMode = selectedTracks.isNotEmpty;
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       appBar: selectionMode
           ? SelectionAppBar(
               count: selectedTracks.length,
@@ -855,9 +1482,9 @@ class _TrackGroupScreenState extends State<_TrackGroupScreen> {
               actions: [
                 IconButton(
                   tooltip: tr(context, 'حذف المحدد'),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
-                    color: AppColors.error,
+                    color: context.colors.error,
                   ),
                   onPressed: () async {
                     final confirmed = await _confirmAndDeleteTracks(
@@ -898,7 +1525,7 @@ class _TrackGroupScreenState extends State<_TrackGroupScreen> {
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.onSurfaceVariant),
+                    style: TextStyle(color: context.colors.onSurfaceVariant),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -936,22 +1563,28 @@ class _TrackGroupScreenState extends State<_TrackGroupScreen> {
                       ? () => _toggle(t.id)
                       : () => _start(t.id),
                   selected: isSelected,
-                  selectedTileColor: AppColors.primaryContainer.withValues(
+                  selectedTileColor: context.colors.primaryContainer.withValues(
                     alpha: 0.20,
                   ),
+                  minVerticalPadding: 4,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  visualDensity: const VisualDensity(vertical: -1),
                   leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(8),
                     child: TrackArtwork(
                       id: t.id,
-                      width: 48,
-                      height: 48,
+                      width: 56,
+                      height: 56,
                       placeholder: Container(
-                        width: 48,
-                        height: 48,
-                        color: AppColors.surfaceContainerHigh,
-                        child: const Icon(
+                        width: 56,
+                        height: 56,
+                        color: context.colors.surfaceContainerHigh,
+                        child: Icon(
                           Icons.music_note,
-                          color: AppColors.primary,
+                          color: context.colors.primary,
                         ),
                       ),
                     ),
@@ -961,14 +1594,14 @@ class _TrackGroupScreenState extends State<_TrackGroupScreen> {
                     autoDirection: true,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.onSurface),
+                    style: TextStyle(color: context.colors.onSurface),
                   ),
                   subtitle: Text(
                     t.artistOrUnknown,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.onSurfaceVariant,
+                    style: TextStyle(
+                      color: context.colors.onSurfaceVariant,
                       fontSize: 13,
                     ),
                   ),
@@ -978,13 +1611,13 @@ class _TrackGroupScreenState extends State<_TrackGroupScreen> {
                               ? Icons.check_circle_rounded
                               : Icons.radio_button_unchecked_rounded,
                           color: isSelected
-                              ? AppColors.primary
-                              : AppColors.onSurfaceVariant,
+                              ? context.colors.primary
+                              : context.colors.onSurfaceVariant,
                         )
                       : IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.more_vert,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.colors.onSurfaceVariant,
                           ),
                           onPressed: () => showTrackOptions(context, t),
                         ),
@@ -1022,14 +1655,14 @@ Future<bool> _confirmAndDeleteTracks(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogCtx) => AlertDialog(
-      backgroundColor: AppColors.surfaceContainerHigh,
-      title: const Text(
+      backgroundColor: context.colors.surfaceContainerHigh,
+      title: Text(
         'حذف الأصوات المحددة؟',
-        style: TextStyle(color: AppColors.onSurface),
+        style: TextStyle(color: context.colors.onSurface),
       ),
       content: Text(
         tr(context, contentMessage),
-        style: const TextStyle(color: AppColors.onSurfaceVariant),
+        style: TextStyle(color: context.colors.onSurfaceVariant),
       ),
       actions: [
         TextButton(
@@ -1038,7 +1671,7 @@ Future<bool> _confirmAndDeleteTracks(
         ),
         TextButton(
           onPressed: () => Navigator.pop(dialogCtx, true),
-          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          style: TextButton.styleFrom(foregroundColor: context.colors.error),
           child: const Text('حذف'),
         ),
       ],
@@ -1068,19 +1701,35 @@ Future<bool> _confirmAndDeleteTracks(
 
   if (deleted == 1 && failed == 0) {
     messenger?.showSnackBar(
-      SnackBar(content: Text('تم حذف "${lastDeleted?.titleOrUnknown ?? ''}"')),
+      SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
+        content: Text('تم حذف "${lastDeleted?.titleOrUnknown ?? ''}"'),
+      ),
     );
   } else if (deleted > 1 && failed == 0) {
     messenger?.showSnackBar(
-      SnackBar(content: Text('تم حذف $deleted من الأصوات')),
+      SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
+        content: Text('تم حذف $deleted من الأصوات'),
+      ),
     );
   } else if (deleted > 0 && failed > 0) {
     messenger?.showSnackBar(
-      SnackBar(content: Text('تم حذف $deleted وفشل $failed')),
+      SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
+        content: Text('تم حذف $deleted وفشل $failed'),
+      ),
     );
   } else {
     messenger?.showSnackBar(
-      const SnackBar(content: Text('تعذّر حذف الملف أو تم إلغاء العملية')),
+      const SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
+        content: Text('تعذّر حذف الملف أو تم إلغاء العملية'),
+      ),
     );
   }
   return true;

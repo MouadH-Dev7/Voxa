@@ -90,8 +90,12 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('الإعدادات'), findsOneWidget);
-    expect(find.text('معدل الصوت (Equalizer)'), findsOneWidget);
-    expect(find.text('مؤقت النوم'), findsOneWidget);
+    // The audio playback settings section was removed from Settings; the
+    // sleep timer stays reachable from Now Playing.
+    expect(find.text('تشغيل الصوت'), findsNothing);
+    expect(find.text('معدل الصوت (Equalizer)'), findsNothing);
+    expect(find.textContaining('Equalizer'), findsNothing);
+    expect(find.text('مؤقت النوم'), findsNothing);
     expect(
       Directionality.of(tester.element(find.byType(SettingsScreen))),
       TextDirection.rtl,

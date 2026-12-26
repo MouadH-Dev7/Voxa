@@ -88,6 +88,9 @@ final Color onSuccessContainer = const Color(0xFFB7EACB);
 
 // Compatibility alias: screens read `AppColors.*`. All values are const so
 // they keep working in const constructors.
+//
+// UI code should prefer `context.colors.*` (from the active [Theme]) so the
+// light, dark, AMOLED and system themes apply across the whole app.
 class AppColors {
   static const Color primary = Color(0xFF17E9C4);
   static const Color onPrimary = Color(0xFF06231E);
@@ -131,4 +134,29 @@ class AppColors {
   static const Color success = Color(0xFF4CC38A);
   static const Color successContainer = Color(0xFF12261D);
   static const Color onSuccessContainer = Color(0xFFB7EACB);
+}
+
+/// Theme-derived colors for tokens that Material's [ColorScheme] does not
+/// expose directly (success, disabled, aliases).
+extension AppSemanticColors on ColorScheme {
+  bool get _isLight => brightness == Brightness.light;
+
+  Color get success =>
+      _isLight ? const Color(0xFF1B7F55) : const Color(0xFF4CC38A);
+  Color get successContainer =>
+      _isLight ? const Color(0xFFD7F3E4) : const Color(0xFF12261D);
+  Color get onSuccessContainer =>
+      _isLight ? const Color(0xFF0C3D27) : const Color(0xFFB7EACB);
+  Color get disabled => onSurface.withValues(alpha: 0.38);
+  Color get placeholder => onSurfaceVariant;
+  Color get indicator => primary;
+  Color get primaryOnLight => primary;
+  Color get surfaceBright => surfaceContainerHighest;
+  Color get background => surface;
+  Color get onBackground => onSurface;
+}
+
+/// Shortcut to the active theme's color scheme.
+extension AppColorsContext on BuildContext {
+  ColorScheme get colors => Theme.of(this).colorScheme;
 }

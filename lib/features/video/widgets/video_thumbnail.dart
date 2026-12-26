@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../models/video_item.dart';
 import '../providers/video_library_provider.dart';
 
@@ -64,11 +63,11 @@ class _Placeholder extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: AppColors.surfaceContainerHighest,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
-      child: const Icon(
+      child: Icon(
         Icons.video_file_outlined,
-        color: AppColors.outline,
+        color: Theme.of(context).colorScheme.outline,
         size: 28,
       ),
     );

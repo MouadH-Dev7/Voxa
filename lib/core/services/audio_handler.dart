@@ -7,9 +7,18 @@ import '../../data/models/models.dart';
 
 class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final AudioPlayer player = AudioPlayer();
+
+  /// Large icon shown in the Android media notification (the Voxa app icon).
+  final Uri? artworkUri;
+
+  /// Called before a track is interrupted or stopped so the app can persist
+  /// its exact playback position.
+  void Function(Track track, Duration position)? onSavePosition;
   final List<Track> _tracks = [];
   final _currentTrackController = StreamController<Track?>.broadcast();
+  final _errorController = StreamController<Object>.broadcast();
   Stream<Track?> get currentTrackStream => _currentTrackController.stream;
+  Stream<Object> get errorStream => _errorController.stream;
   Track? get currentTrack {
     final idx = player.currentIndex;
     if (idx == null || idx < 0 || idx >= _tracks.length) return null;
@@ -18,8 +27,18 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   List<Track> get tracks => List.unmodifiable(_tracks);
 
-  VoxaAudioHandler() {
-    player.playbackEventStream.listen(_broadcastState);
+  /// Stop/cancel playback from the phone notification, using an X icon.
+  static const _cancelControl = MediaControl(
+    androidIcon: 'drawable/ic_cancel_playback',
+    label: 'Cancel playback',
+    action: MediaAction.stop,
+  );
+
+  VoxaAudioHandler({this.artworkUri}) {
+    player.playbackEventStream.listen(
+      _broadcastState,
+      onError: _handlePlaybackError,
+    );
     player.currentIndexStream.listen((_) {
       _broadcastState(player.playbackEvent);
       _currentTrackController.add(currentTrack);
@@ -30,7 +49,24 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     });
   }
 
-  Future<void> setQueueAndPlay(List<Track> tracks, {int startIndex = 0}) async {
+  void _handlePlaybackError(Object error, StackTrace stackTrace) {
+    if (!_errorController.isClosed) {
+      _errorController.add(error);
+    }
+    _broadcastState(player.playbackEvent);
+  }
+
+  void _notifyPositionBeforeLeaving() {
+    final track = currentTrack;
+    if (track != null) onSavePosition?.call(track, player.position);
+  }
+
+  Future<void> setQueueAndPlay(
+    List<Track> tracks, {
+    int startIndex = 0,
+    Duration initialPosition = Duration.zero,
+  }) async {
+    _notifyPositionBeforeLeaving();
     _tracks
       ..clear()
       ..addAll(tracks);
@@ -44,10 +80,45 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     final safeIndex = tracks.isEmpty
         ? 0
         : startIndex.clamp(0, tracks.length - 1);
-    await player.setAudioSource(source, initialIndex: safeIndex);
+    await player.setAudioSource(
+      source,
+      initialIndex: safeIndex,
+      initialPosition: initialPosition < Duration.zero
+          ? Duration.zero
+          : initialPosition,
+    );
     await player.play();
     _currentTrackController.add(currentTrack);
     _updateMediaItem();
+  }
+
+  Future<void> restoreQueue(
+    List<Track> tracks, {
+    required int startIndex,
+    Duration initialPosition = Duration.zero,
+  }) async {
+    if (tracks.isEmpty) return;
+    _tracks
+      ..clear()
+      ..addAll(tracks);
+    final mediaItems = tracks.map(_toMediaItem).toList();
+    queue.add(mediaItems);
+    final source = ConcatenatingAudioSource(
+      children: tracks
+          .map((t) => AudioSource.uri(Uri.parse(t.uri), tag: _toMediaItem(t)))
+          .toList(),
+    );
+    final safeIndex = startIndex.clamp(0, tracks.length - 1);
+    await player.setAudioSource(
+      source,
+      initialIndex: safeIndex,
+      initialPosition: initialPosition < Duration.zero
+          ? Duration.zero
+          : initialPosition,
+    );
+    _currentTrackController.add(currentTrack);
+    _updateMediaItem();
+    _broadcastState(player.playbackEvent);
   }
 
   Future<void> addToQueue(Track track) async {
@@ -89,6 +160,9 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Future<void> removeAt(int index) async {
     if (index < 0 || index >= _tracks.length) return;
     final currentIdx = player.currentIndex ?? 0;
+    if (index == currentIdx || _tracks.length == 1) {
+      _notifyPositionBeforeLeaving();
+    }
     _tracks.removeAt(index);
     final source = player.audioSource;
     if (source is ConcatenatingAudioSource) {
@@ -120,8 +194,31 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   Future<void> clearQueueKeepCurrent() async {
     final cur = currentTrack;
-    if (cur == null) return;
-    await setQueueAndPlay([cur], startIndex: 0);
+    final currentIdx = player.currentIndex;
+    if (cur == null || currentIdx == null || currentIdx < 0) return;
+    if (_tracks.length <= 1) return;
+    final source = player.audioSource;
+    if (source is ConcatenatingAudioSource && source.length == _tracks.length) {
+      // Remove items after current first so currentIdx stays stable.
+      final tailCount = _tracks.length - (currentIdx + 1);
+      if (tailCount > 0) {
+        await source.removeRange(currentIdx + 1, _tracks.length);
+        _tracks.removeRange(currentIdx + 1, _tracks.length);
+      }
+      if (currentIdx > 0) {
+        await source.removeRange(0, currentIdx);
+        _tracks.removeRange(0, currentIdx);
+      }
+      queue.add([_toMediaItem(cur)]);
+      _broadcastState(player.playbackEvent);
+      return;
+    }
+    final savedPosition = player.position;
+    final wasPlaying = player.playing;
+    await restoreQueue([cur], startIndex: 0, initialPosition: savedPosition);
+    if (wasPlaying) {
+      await player.play();
+    }
   }
 
   MediaItem _toMediaItem(Track t) => MediaItem(
@@ -130,6 +227,7 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     artist: t.artistOrUnknown,
     album: t.albumOrUnknown,
     duration: t.duration,
+    artUri: artworkUri,
     extras: {'uri': t.uri, 'trackId': t.id},
   );
 
@@ -144,7 +242,7 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         controls: [
           MediaControl.skipToPrevious,
           if (player.playing) MediaControl.pause else MediaControl.play,
-          MediaControl.stop,
+          _cancelControl,
           MediaControl.skipToNext,
         ],
         systemActions: const {
@@ -183,26 +281,43 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   @override
-  Future<void> play() => player.play();
+  Future<void> play() async {
+    if (_tracks.isEmpty) return;
+    await player.play();
+  }
+
   @override
   Future<void> pause() => player.pause();
   @override
   Future<void> stop() async {
+    _notifyPositionBeforeLeaving();
     await player.stop();
+    _tracks.clear();
+    queue.add(const <MediaItem>[]);
     _currentTrackController.add(null);
     mediaItem.add(null);
     await super.stop();
+    _broadcastState(player.playbackEvent);
   }
 
   @override
   Future<void> seek(Duration position) => player.seek(position);
   @override
-  Future<void> skipToNext() => player.seekToNext();
+  Future<void> skipToNext() async {
+    _notifyPositionBeforeLeaving();
+    await player.seekToNext();
+  }
+
   @override
-  Future<void> skipToPrevious() => player.seekToPrevious();
+  Future<void> skipToPrevious() async {
+    _notifyPositionBeforeLeaving();
+    await player.seekToPrevious();
+  }
+
   @override
   Future<void> skipToQueueItem(int index) async {
     if (index < 0 || index >= _tracks.length) return;
+    _notifyPositionBeforeLeaving();
     await player.seek(Duration.zero, index: index);
     await player.play();
   }
@@ -226,6 +341,7 @@ class VoxaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   Future<void> disposeHandler() async {
+    await _errorController.close();
     await _currentTrackController.close();
     await player.dispose();
   }

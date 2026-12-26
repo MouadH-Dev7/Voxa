@@ -17,10 +17,12 @@ import 'package:voxa/core/services/media_source.dart';
 import 'package:voxa/core/services/music_scanner_service.dart';
 import 'package:voxa/core/services/storage_service.dart';
 import 'package:voxa/data/models/models.dart';
-import 'package:voxa/features/equalizer/screens/equalizer_screen.dart';
 import 'package:voxa/features/import/screens/import_center_screen.dart';
 import 'package:voxa/features/import/widgets/format_selector_sheet.dart';
+import 'package:voxa/features/library/screens/duplicate_tracks_screen.dart';
+import 'package:voxa/features/library/screens/folder_management_screen.dart';
 import 'package:voxa/features/library/screens/library_screen.dart';
+import 'package:voxa/features/player/screens/listening_tools_screen.dart';
 import 'package:voxa/features/player/screens/now_playing_screen.dart';
 import 'package:voxa/features/playlists/screens/playlists_screen.dart';
 import 'package:voxa/features/queue/screens/queue_screen.dart';
@@ -68,6 +70,50 @@ class _FakePlayer extends ChangeNotifier implements PlayerProvider {
   @override
   Duration? sleepRemaining;
   @override
+  bool sleepAtEndOfTrack = false;
+  @override
+  bool sleepFadeOut = true;
+  @override
+  double speed = 1.0;
+  @override
+  Duration? abStart;
+  @override
+  Duration? abEnd;
+  @override
+  bool get abRepeatActive => abStart != null && abEnd != null;
+  @override
+  List<Duration> bookmarks = const [];
+  @override
+  Future<void> setSpeed(double value) async {
+    speed = value.clamp(PlayerProvider.minSpeed, PlayerProvider.maxSpeed);
+  }
+
+  @override
+  Future<bool> addBookmark() async => false;
+  @override
+  Future<void> removeBookmark(Duration position) async {}
+  @override
+  Future<void> jumpToBookmark(Duration position) async {}
+  @override
+  bool setAbStart() {
+    abStart = position;
+    return true;
+  }
+
+  @override
+  bool setAbEnd() {
+    if (abStart == null || position <= abStart!) return false;
+    abEnd = position;
+    return true;
+  }
+
+  @override
+  void clearAbRepeat() {
+    abStart = null;
+    abEnd = null;
+  }
+
+  @override
   Future<void> togglePlay() async {}
   @override
   Future<void> next() async {}
@@ -80,9 +126,25 @@ class _FakePlayer extends ChangeNotifier implements PlayerProvider {
   @override
   Future<void> cycleLoop() async {}
   @override
-  void setSleepTimer(Duration d) => sleepRemaining = d;
+  void setSleepTimer(Duration d) {
+    sleepRemaining = d;
+    sleepAtEndOfTrack = false;
+  }
+
   @override
-  void cancelSleepTimer() => sleepRemaining = null;
+  void setSleepAtEndOfTrack() {
+    sleepRemaining = null;
+    sleepAtEndOfTrack = true;
+  }
+
+  @override
+  void setSleepFadeOut(bool enabled) => sleepFadeOut = enabled;
+  @override
+  void cancelSleepTimer() {
+    sleepRemaining = null;
+    sleepAtEndOfTrack = false;
+  }
+
   @override
   String formatDuration(Duration d) =>
       '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
@@ -132,6 +194,62 @@ Track _track(int id) => Track(
   uri: 'content://audio/$id',
   duration: const Duration(minutes: 4, seconds: 12),
 );
+
+List<Track> _organizationTracks() => [
+  Track(
+    id: 1,
+    title: 'Titre très long en double pour tester le débordement',
+    artist: 'Artiste avec un nom très long',
+    album: 'Album partagé',
+    albumArt: null,
+    uri: 'content://media/external/audio/media/1',
+    mediaStoreUri: 'content://media/external/audio/media/1',
+    filePath: '/storage/emulated/0/Music/Rock/Titre très long en double pour tester le débordement.mp3',
+    folderPath: '/storage/emulated/0/Music/Rock',
+    duration: const Duration(minutes: 4, seconds: 12),
+    dateAdded: 5,
+    fileSizeBytes: 4194304,
+  ),
+  Track(
+    id: 2,
+    title: 'Titre très long en double pour tester le débordement',
+    artist: 'Artiste avec un nom très long',
+    album: 'Album partagé',
+    albumArt: null,
+    uri: 'content://media/external/audio/media/2',
+    mediaStoreUri: 'content://media/external/audio/media/2',
+    filePath: '/storage/emulated/0/Music/Jazz/Titre très long en double pour tester le débordement.mp3',
+    folderPath: '/storage/emulated/0/Music/Jazz',
+    duration: const Duration(minutes: 4, seconds: 12),
+    dateAdded: 4,
+    fileSizeBytes: 4194304,
+  ),
+  Track(
+    id: 3,
+    title: 'Une autre chanson avec un titre interminable',
+    artist: 'Artiste au nom interminable',
+    album: 'Album partagé',
+    albumArt: null,
+    uri: 'content://media/external/audio/media/3',
+    mediaStoreUri: 'content://media/external/audio/media/3',
+    filePath: '/storage/emulated/0/Music/Rock/Autre chanson.flac',
+    folderPath: '/storage/emulated/0/Music/Rock',
+    duration: const Duration(minutes: 7),
+    dateAdded: 3,
+    fileSizeBytes: 10485760,
+  ),
+  Track(
+    id: 4,
+    title: 'Piste sans dossier réel',
+    artist: 'Artiste',
+    album: 'Album partagé',
+    albumArt: null,
+    uri: 'content://media/external/audio/media/4',
+    mediaStoreUri: 'content://media/external/audio/media/4',
+    duration: const Duration(minutes: 2),
+    dateAdded: 2,
+  ),
+];
 
 VideoItem _video(
   String id, {
@@ -226,15 +344,19 @@ class _Ctx {
   });
 }
 
-Future<_Ctx> _ctx({String lang = 'en', List<ImportJob> jobs = const []}) async {
+Future<_Ctx> _ctx({
+  String lang = 'en',
+  List<ImportJob> jobs = const [],
+  List<Track>? tracks,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final storage = StorageService();
   await storage.init();
-  final tracks = [for (var i = 1; i <= 4; i++) _track(i)];
+  final songTracks = tracks ?? [for (var i = 1; i <= 4; i++) _track(i)];
   final imports = ImportProvider(storage, _NoopImporter(), notifications: null);
   await imports.load();
   imports.jobs.addAll(jobs);
-  final library = LibraryProvider(_SampleScanner(tracks), storage);
+  final library = LibraryProvider(_SampleScanner(songTracks), storage);
   await library.refresh();
   final playlists = PlaylistsProvider(storage)..load();
   final playlist = await playlists.create('Liste de lecture au nom très long');
@@ -245,8 +367,8 @@ Future<_Ctx> _ctx({String lang = 'en', List<ImportJob> jobs = const []}) async {
   final settings = SettingsProvider(storage)..load();
   await settings.setLanguage(lang);
   final player = _FakePlayer(storage)
-    ..current = tracks.first
-    ..queue = tracks
+    ..current = songTracks.first
+    ..queue = songTracks
     ..position = const Duration(seconds: 30)
     ..duration = const Duration(seconds: 252);
   final source = _FakeVideoSource()
@@ -328,12 +450,14 @@ Future<void> _audit(
   String name,
   Widget Function(_Ctx c) screen, {
   Future<void> Function(WidgetTester tester, _Ctx c)? interact,
+  Future<void> Function(_Ctx c)? setup,
   List<ImportJob> jobs = const [],
+  List<Track>? tracks,
   String lang = 'fr',
   double textScale = 2.0,
   ui.Size size = const ui.Size(320, 640),
 }) async {
-  final c = await _ctx(lang: lang, jobs: jobs);
+  final c = await _ctx(lang: lang, jobs: jobs, tracks: tracks);
   addTearDown(c.imports.dispose);
   addTearDown(c.library.dispose);
   addTearDown(c.playlists.dispose);
@@ -345,6 +469,7 @@ Future<void> _audit(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  if (setup != null) await setup(c);
 
   final errors = <String>[];
   final oldOnError = FlutterError.onError;
@@ -428,14 +553,33 @@ void main() {
     );
   });
 
-  testWidgets('equalizer', (tester) async {
-    await _audit(tester, 'equalizer', (_) => const EqualizerScreen());
-  });
-
   testWidgets('sleep timer active', (tester) async {
     await _audit(tester, 'sleep', (c) {
       c.player.sleepRemaining = const Duration(minutes: 12, seconds: 30);
       return const SleepTimerScreen();
+    });
+  });
+
+  testWidgets('sleep timer end of track', (tester) async {
+    await _audit(tester, 'sleep-end', (c) {
+      c.player.sleepAtEndOfTrack = true;
+      return const SleepTimerScreen();
+    });
+  });
+
+  testWidgets('listening tools', (tester) async {
+    await _audit(tester, 'listening-tools', (c) {
+      c.player
+        ..speed = 1.25
+        ..position = const Duration(seconds: 42)
+        ..abStart = const Duration(seconds: 12)
+        ..abEnd = const Duration(seconds: 45)
+        ..bookmarks = const [
+          Duration(seconds: 5),
+          Duration(seconds: 75),
+          Duration(minutes: 3),
+        ];
+      return const ListeningToolsScreen();
     });
   });
 
@@ -465,6 +609,49 @@ void main() {
           scrollable: find.byType(Scrollable).last,
         );
         await tester.longPress(song.first);
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('library organization screens', (tester) async {
+    await _audit(
+      tester,
+      'folder-management-rules',
+      (_) => const FolderManagementScreen(),
+      tracks: _organizationTracks(),
+      setup: (c) async {
+        await c.library.addIncludedFolder('/storage/emulated/0/Music/Rock');
+        await c.library.addExcludedFolder('/storage/emulated/0/Music/Jazz');
+      },
+      interact: (tester, c) async {
+        final scrollables = find.byType(Scrollable);
+        if (scrollables.evaluate().isNotEmpty) {
+          await tester.drag(scrollables.first, const Offset(0, -300));
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+    await _audit(
+      tester,
+      'duplicate-tracks',
+      (_) => const DuplicateTracksScreen(),
+      tracks: _organizationTracks(),
+      interact: (tester, c) async {
+        final scrollables = find.byType(Scrollable);
+        if (scrollables.evaluate().isNotEmpty) {
+          await tester.drag(scrollables.first, const Offset(0, -250));
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+    await _audit(
+      tester,
+      'library-filter-sheet',
+      (_) => const LibraryScreen(),
+      tracks: _organizationTracks(),
+      interact: (tester, c) async {
+        await tester.tap(find.text('Filtrer'));
         await tester.pumpAndSettle();
       },
     );

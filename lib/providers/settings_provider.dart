@@ -155,7 +155,7 @@ class SettingsProvider extends ChangeNotifier {
     return Locale(
       const {'ar', 'en', 'fr'}.contains(settings.languageCode)
           ? settings.languageCode
-          : 'ar',
+          : 'en',
     );
   }
 }

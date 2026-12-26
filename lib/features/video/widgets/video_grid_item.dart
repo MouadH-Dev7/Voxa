@@ -2,7 +2,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import 'package:voxa/app/localization/localized_text.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../models/video_item.dart';
 import '../utils/video_player_navigation.dart';
 import '../utils/video_sorting.dart';
@@ -47,8 +46,9 @@ class VideoGridItem extends StatelessWidget {
 
     return Material(
       color: selected
-          ? AppColors.primaryContainer.withValues(alpha: 0.20)
-          : AppColors.surfaceContainer,
+          ? Theme.of(context).colorScheme.primaryContainer
+                .withValues(alpha: 0.20)
+          : Theme.of(context).colorScheme.surfaceContainer,
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -60,8 +60,9 @@ class VideoGridItem extends StatelessWidget {
             borderRadius: radius,
             border: Border.all(
               color: selected
-                  ? AppColors.primary
-                  : AppColors.outlineVariant.withValues(alpha: 0.45),
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.outlineVariant
+                        .withValues(alpha: 0.45),
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -109,7 +110,9 @@ class VideoGridItem extends StatelessWidget {
                                 ? Icons.check_circle_rounded
                                 : Icons.radio_button_unchecked_rounded,
                             size: 20,
-                            color: selected ? AppColors.primary : Colors.white,
+                            color: selected
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.white,
                           ),
                         ),
                       )
@@ -138,8 +141,8 @@ class VideoGridItem extends StatelessWidget {
                       autoDirection: true,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.onSurface,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         height: 1.3,

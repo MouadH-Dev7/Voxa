@@ -41,17 +41,55 @@ class ForegroundImportNotifications implements ImportNotifications {
   static const MethodChannel _progressChannel = MethodChannel(
     'com.example.melo/import_progress',
   );
+  static final StreamController<void> _openImportController =
+      StreamController<void>.broadcast();
+  static bool _progressHandlerInstalled = false;
+
+  /// Emits whenever the user taps the download notification to open Imports.
+  static Stream<void> get openImportRequests => _openImportController.stream;
+
+  /// Returns true if the app was launched directly from a notification tap.
+  static Future<bool> consumePendingOpenImport() async {
+    _installProgressHandler();
+    try {
+      return await _progressChannel.invokeMethod<bool>(
+            'consumePendingOpenImport',
+          ) ==
+          true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static void _installProgressHandler() {
+    if (_progressHandlerInstalled) return;
+    _progressHandlerInstalled = true;
+    _progressChannel.setMethodCallHandler((call) async {
+      if (call.method == 'openImportCenter') {
+        _openImportController.add(null);
+      }
+    });
+  }
 
   final StreamController<void> _cancelController =
       StreamController<void>.broadcast();
   bool _running = false;
+  Timer? _retryTimer;
+  int _retryCount = 0;
+  static const int _maxProgressRetries = 5;
+  String? _lastTitle;
+  String? _lastText;
+  String? _lastExpandedText;
+  double? _lastProgress;
+  bool _lastIndeterminate = false;
 
   /// Replaces the plugin's text-only notification with a progress-bar version
-  /// that keeps the plugin's own Cancel action. Returns false when the native
-  /// side is unavailable, so the caller can fall back to a text update.
+  /// that keeps the plugin's Cancel action and opens the Import Center on tap.
+  /// Returns false when the native side is unavailable yet.
   Future<bool> _updateNativeProgress({
     required String title,
     required String text,
+    String? expandedText,
     required double? progress,
     required bool indeterminate,
   }) async {
@@ -59,6 +97,7 @@ class ForegroundImportNotifications implements ImportNotifications {
       final updated = await _progressChannel.invokeMethod<bool>('update', {
         'title': title,
         'text': text,
+        'expandedText': expandedText ?? text,
         'progress': progress,
         'indeterminate': indeterminate,
       });
@@ -68,17 +107,56 @@ class ForegroundImportNotifications implements ImportNotifications {
     }
   }
 
+  void _scheduleProgressRetry() {
+    if (_retryTimer != null || !_running) return;
+    if (_retryCount >= _maxProgressRetries) {
+      final title = _lastTitle;
+      final text = _lastText;
+      if (title != null && text != null) {
+        unawaited(
+          FlutterForegroundTask.updateService(
+            notificationTitle: title,
+            notificationText: text,
+          ),
+        );
+      }
+      return;
+    }
+    _retryCount++;
+    _retryTimer = Timer(const Duration(milliseconds: 250), () async {
+      _retryTimer = null;
+      if (!_running) return;
+      final title = _lastTitle;
+      final text = _lastText;
+      if (title == null || text == null) return;
+      final updated = await _updateNativeProgress(
+        title: title,
+        text: text,
+        expandedText: _lastExpandedText,
+        progress: _lastProgress,
+        indeterminate: _lastIndeterminate,
+      );
+      if (updated) {
+        _retryCount = 0;
+      } else {
+        _scheduleProgressRetry();
+      }
+    });
+  }
+
   ForegroundImportNotifications() {
+    _installProgressHandler();
     FlutterForegroundTask.addTaskDataCallback(_onTaskData);
   }
 
   /// Must run once on the main isolate before any import starts.
   static void initialize() {
+    _installProgressHandler();
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: channelId,
         channelName: 'استيراد Voxa',
-        channelDescription: 'تظهر أثناء تنزيل الصوت من يوتيوب.',
+        channelDescription: 'تظهر أثناء تنزيل الفيديو والصوت.',
         onlyAlertOnce: true,
       ),
       iosNotificationOptions: const IOSNotificationOptions(
@@ -90,7 +168,7 @@ class ForegroundImportNotifications implements ImportNotifications {
         autoRunOnBoot: false,
         autoRunOnMyPackageReplaced: false,
         allowWakeLock: true,
-        allowWifiLock: false,
+        allowWifiLock: true,
         allowAutoRestart: false,
         stopWithTask: true,
       ),
@@ -105,23 +183,35 @@ class ForegroundImportNotifications implements ImportNotifications {
   Future<void> show({
     required String title,
     required String text,
+    String? expandedText,
     double? progress,
     bool indeterminate = false,
   }) async {
     title = AppStrings.current(title);
     text = AppStrings.current(text);
+    final resolvedExpanded = expandedText == null
+        ? text
+        : AppStrings.current(expandedText);
+    _lastTitle = title;
+    _lastText = text;
+    _lastExpandedText = resolvedExpanded;
+    _lastProgress = progress;
+    _lastIndeterminate = indeterminate;
+
     if (_running) {
       final updated = await _updateNativeProgress(
         title: title,
         text: text,
+        expandedText: resolvedExpanded,
         progress: progress,
         indeterminate: indeterminate,
       );
-      if (!updated) {
-        await FlutterForegroundTask.updateService(
-          notificationTitle: title,
-          notificationText: text,
-        );
+      if (updated) {
+        _retryCount = 0;
+        _retryTimer?.cancel();
+        _retryTimer = null;
+      } else {
+        _scheduleProgressRetry();
       }
       return;
     }
@@ -148,17 +238,30 @@ class ForegroundImportNotifications implements ImportNotifications {
     );
     _running = result is ServiceRequestSuccess;
     if (_running) {
-      await _updateNativeProgress(
+      _retryCount = 0;
+      final updated = await _updateNativeProgress(
         title: title,
         text: text,
+        expandedText: resolvedExpanded,
         progress: progress,
         indeterminate: indeterminate,
       );
+      if (!updated) {
+        _scheduleProgressRetry();
+      }
     }
   }
 
   @override
   Future<void> hide() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _retryCount = 0;
+    _lastTitle = null;
+    _lastText = null;
+    _lastExpandedText = null;
+    _lastProgress = null;
+    _lastIndeterminate = false;
     if (!_running) return;
     _running = false;
     try {
@@ -175,6 +278,8 @@ class ForegroundImportNotifications implements ImportNotifications {
   }
 
   Future<void> dispose() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
     FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
     await _cancelController.close();
   }

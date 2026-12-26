@@ -33,7 +33,7 @@ class VideoCardMenu extends StatelessWidget {
     return PopupMenuButton<String>(
       tooltip: tr(context, 'خيارات الفيديو'),
       padding: EdgeInsets.zero,
-      color: AppColors.surfaceContainerHigh,
+      color: context.colors.surfaceContainerHigh,
       onSelected: (value) {
         if (value == 'play') {
           openVideoPlayer(context, video);
@@ -48,7 +48,7 @@ class VideoCardMenu extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'play',
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -56,14 +56,14 @@ class VideoCardMenu extends StatelessWidget {
               Icon(
                 Icons.play_circle_outline_rounded,
                 size: 18,
-                color: AppColors.primary,
+                color: context.colors.primary,
               ),
               SizedBox(width: 8),
               Flexible(child: Text('تشغيل الفيديو')),
             ],
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'details',
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -71,7 +71,7 @@ class VideoCardMenu extends StatelessWidget {
               Icon(
                 Icons.info_outline_rounded,
                 size: 18,
-                color: AppColors.onSurfaceVariant,
+                color: context.colors.onSurfaceVariant,
               ),
               SizedBox(width: 8),
               Flexible(child: Text('تفاصيل الفيديو')),
@@ -79,7 +79,7 @@ class VideoCardMenu extends StatelessWidget {
           ),
         ),
         if (onOrganize != null)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'organize',
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -87,7 +87,7 @@ class VideoCardMenu extends StatelessWidget {
                 Icon(
                   Icons.category_outlined,
                   size: 18,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.colors.onSurfaceVariant,
                 ),
                 SizedBox(width: 8),
                 Flexible(child: Text('تنظيم الفيديو')),
@@ -105,8 +105,8 @@ class VideoCardMenu extends StatelessWidget {
                     : Icons.favorite_border_rounded,
                 size: 18,
                 color: favorite
-                    ? AppColors.tertiary
-                    : AppColors.onSurfaceVariant,
+                    ? context.colors.tertiary
+                    : context.colors.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -118,7 +118,7 @@ class VideoCardMenu extends StatelessWidget {
           ),
         ),
         if (onDelete != null)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'delete',
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -126,7 +126,7 @@ class VideoCardMenu extends StatelessWidget {
                 Icon(
                   Icons.delete_forever_rounded,
                   size: 18,
-                  color: AppColors.error,
+                  color: context.colors.error,
                 ),
                 SizedBox(width: 8),
                 Flexible(child: Text('حذف نهائيًا')),
@@ -146,7 +146,7 @@ class VideoCardMenu extends StatelessWidget {
         child: Icon(
           Icons.more_vert_rounded,
           size: overlay ? 18 : 22,
-          color: overlay ? Colors.white : AppColors.onSurfaceVariant,
+          color: overlay ? Colors.white : context.colors.onSurfaceVariant,
         ),
       ),
     );

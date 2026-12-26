@@ -16,7 +16,7 @@ class QueueScreen extends StatelessWidget {
     final currentIndex = queue.indexWhere((t) => t.id == player.current?.id);
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       appBar: AppBar(
         title: const Text('قائمة الانتظار'),
         actions: [
@@ -24,28 +24,28 @@ class QueueScreen extends StatelessWidget {
             IconButton(
               onPressed: player.clearQueue,
               tooltip: tr(context, 'مسح القائمة'),
-              icon: const Icon(
+              icon: Icon(
                 Icons.playlist_remove_rounded,
-                color: AppColors.error,
+                color: context.colors.error,
               ),
             ),
         ],
       ),
       body: queue.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'قائمة الانتظار فارغة',
-                style: TextStyle(color: AppColors.onSurfaceVariant),
+                style: TextStyle(color: context.colors.onSurfaceVariant),
               ),
             )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 if (player.current != null) ...[
-                  const Text(
+                  Text(
                     'يتم تشغيله الآن',
                     style: TextStyle(
-                      color: AppColors.primary,
+                      color: context.colors.primary,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -54,17 +54,17 @@ class QueueScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.secondaryContainer.withValues(
+                      color: context.colors.secondaryContainer.withValues(
                         alpha: 0.35,
                       ),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.4),
+                        color: context.colors.primary.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.graphic_eq, color: AppColors.primary),
+                        Icon(Icons.graphic_eq, color: context.colors.primary),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -75,8 +75,8 @@ class QueueScreen extends StatelessWidget {
                                 autoDirection: true,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.primary,
+                                style: TextStyle(
+                                  color: context.colors.primary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -85,8 +85,8 @@ class QueueScreen extends StatelessWidget {
                                 autoDirection: true,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.onSurfaceVariant,
+                                style: TextStyle(
+                                  color: context.colors.onSurfaceVariant,
                                   fontSize: 13,
                                 ),
                               ),
@@ -95,8 +95,8 @@ class QueueScreen extends StatelessWidget {
                         ),
                         Text(
                           player.formatDuration(player.current!.duration),
-                          style: const TextStyle(
-                            color: AppColors.onSurfaceVariant,
+                          style: TextStyle(
+                            color: context.colors.onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
@@ -107,11 +107,11 @@ class QueueScreen extends StatelessWidget {
                 ],
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'التالي في القائمة',
                         style: TextStyle(
-                          color: AppColors.onSurface,
+                          color: context.colors.onSurface,
                           fontSize: 18,
                           fontWeight: FontWeight.w500,
                         ),
@@ -119,8 +119,8 @@ class QueueScreen extends StatelessWidget {
                     ),
                     Text(
                       '${queue.length} صوت',
-                      style: const TextStyle(
-                        color: AppColors.onSurfaceVariant,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 13,
                       ),
                     ),
@@ -141,7 +141,7 @@ class QueueScreen extends StatelessWidget {
                       key: ValueKey('q-${t.id}-$i'),
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Material(
-                        color: AppColors.surfaceContainer,
+                        color: context.colors.surfaceContainer,
                         borderRadius: BorderRadius.circular(10),
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
@@ -150,8 +150,8 @@ class QueueScreen extends StatelessWidget {
                             child: Icon(
                               isCurrent ? Icons.equalizer : Icons.drag_handle,
                               color: isCurrent
-                                  ? AppColors.primary
-                                  : AppColors.outline,
+                                  ? context.colors.primary
+                                  : context.colors.outline,
                             ),
                           ),
                           title: Text(
@@ -161,8 +161,8 @@ class QueueScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: isCurrent
-                                  ? AppColors.primary
-                                  : AppColors.onSurface,
+                                  ? context.colors.primary
+                                  : context.colors.onSurface,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -171,15 +171,15 @@ class QueueScreen extends StatelessWidget {
                             autoDirection: true,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.onSurfaceVariant,
+                            style: TextStyle(
+                              color: context.colors.onSurfaceVariant,
                               fontSize: 13,
                             ),
                           ),
                           trailing: IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.colors.onSurfaceVariant,
                             ),
                             onPressed: () => player.removeFromQueue(i),
                           ),

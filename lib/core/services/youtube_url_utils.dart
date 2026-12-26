@@ -119,6 +119,40 @@ class YouTubeUrlUtils {
   static String canonicalUrl(String videoId) =>
       'https://www.youtube.com/watch?v=$videoId';
 
+  /// Returns alternate `googlevideo.com` mirror URIs advertised in the link's
+  /// `mn=` query parameter (for example `rr1---sn-a.googlevideo.com` with
+  /// `mn=sn-a,sn-b` yields `rr1---sn-b.googlevideo.com`).
+  ///
+  /// The host is not part of the signed `sparams`, so rotating to an alternate
+  /// edge server recovers from dead, throttled, or ISP-blocked caches without
+  /// re-resolving the video page.
+  static List<Uri> alternateGoogleVideoUris(Uri uri) {
+    final host = uri.host.toLowerCase();
+    if (!host.endsWith('.googlevideo.com')) return const [];
+    final separator = host.indexOf('---');
+    if (separator <= 0) return const [];
+    final mnRaw = (uri.queryParameters['mn'] ?? '').trim();
+    if (mnRaw.isEmpty) return const [];
+
+    final prefix = host.substring(0, separator);
+    final currentServer = host
+        .substring(separator + 3)
+        .replaceFirst(RegExp(r'\.googlevideo\.com$'), '');
+    final seen = <String>{currentServer};
+    final alternates = <Uri>[];
+    for (final rawServer in mnRaw.split(',')) {
+      final server = rawServer.trim().toLowerCase();
+      if (server.isEmpty ||
+          seen.contains(server) ||
+          !RegExp(r'^[a-z0-9-]+$').hasMatch(server)) {
+        continue;
+      }
+      seen.add(server);
+      alternates.add(uri.replace(host: '$prefix---$server.googlevideo.com'));
+    }
+    return alternates;
+  }
+
   static String? _validId(String? value) {
     if (value == null) return null;
     final id = value.trim();

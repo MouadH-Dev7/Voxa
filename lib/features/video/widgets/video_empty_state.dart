@@ -21,31 +21,31 @@ class VideoEmptyState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.primaryContainer.withValues(alpha: 0.18),
+                color: context.colors.primaryContainer.withValues(alpha: 0.18),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.video_library_outlined,
-                color: AppColors.primary,
+                color: context.colors.primary,
                 size: 32,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'لا توجد فيديوهات بعد',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.onSurface,
+                color: context.colors.onSurface,
                 fontSize: 17,
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'ستظهر هنا الفيديوهات الموجودة على جهازك بعد السماح بالوصول إلى مكتبة الفيديو.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.onSurfaceVariant,
+                color: context.colors.onSurfaceVariant,
                 fontSize: 12.5,
                 height: 1.5,
               ),

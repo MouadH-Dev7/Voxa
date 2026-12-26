@@ -295,7 +295,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
     );
 
     return Material(
-      color: AppColors.surface,
+      color: context.colors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -315,9 +315,9 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                 actions: [
                   IconButton(
                     tooltip: tr(context, 'حذف المحدد'),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline_rounded,
-                      color: AppColors.error,
+                      color: context.colors.error,
                     ),
                     onPressed: () => _deleteSelectedVideos(
                       context,
@@ -340,8 +340,8 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                       children: [
                         Text(
                           tr(context, 'الفيديو'),
-                          style: const TextStyle(
-                            color: AppColors.onSurface,
+                          style: TextStyle(
+                            color: context.colors.onSurface,
                             fontSize: 26,
                             fontWeight: FontWeight.w500,
                           ),
@@ -356,8 +356,8 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                               : tr(context, 'مكتبتك المرئية في مكان واحد'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.onSurfaceVariant,
+                          style: TextStyle(
+                            color: context.colors.onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
@@ -373,16 +373,16 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                 child: TextField(
                   controller: _searchController,
                   onChanged: provider.setQuery,
-                  style: const TextStyle(color: AppColors.onSurface),
+                  style: TextStyle(color: context.colors.onSurface),
                   decoration: InputDecoration(
                     hintText: tr(context, 'ابحث في الفيديوهات...'),
-                    hintStyle: const TextStyle(
-                      color: AppColors.outline,
+                    hintStyle: TextStyle(
+                      color: context.colors.outline,
                       fontSize: 13,
                     ),
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.colors.onSurfaceVariant,
                     ),
                     suffixIcon: provider.query.isEmpty
                         ? null
@@ -391,81 +391,89 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                               _searchController.clear();
                               provider.setQuery('');
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close_rounded,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.colors.onSurfaceVariant,
                             ),
                           ),
                     filled: true,
-                    fillColor: AppColors.surfaceContainerHigh,
+                    fillColor: context.colors.surfaceContainerHigh,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 12,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(
-                        color: AppColors.outlineVariant,
+                      borderSide: BorderSide(
+                        color: context.colors.outlineVariant,
                       ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(
-                        color: AppColors.outlineVariant,
+                      borderSide: BorderSide(
+                        color: context.colors.outlineVariant,
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.primary),
+                      borderSide: BorderSide(color: context.colors.primary),
                     ),
                   ),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    _ViewToggle(
-                      mode: provider.viewMode,
-                      onChanged: provider.setViewMode,
-                    ),
-                    FilterChip(
-                      selected: organization.autoGroupEnabled,
-                      onSelected: (value) =>
-                          organization.setAutoGroupEnabled(value),
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      avatar: Icon(
-                        Icons.workspaces_rounded,
-                        size: 15,
-                        color: organization.autoGroupEnabled
-                            ? AppColors.primary
-                            : AppColors.onSurfaceVariant,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ViewToggle(
+                        mode: provider.viewMode,
+                        onChanged: provider.setViewMode,
                       ),
-                      label: const Text(
-                        'تجميع تلقائي',
-                        style: TextStyle(fontSize: 11),
+                      const SizedBox(width: 4),
+                      FilterChip(
+                        selected: organization.autoGroupEnabled,
+                        onSelected: (value) =>
+                            organization.setAutoGroupEnabled(value),
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: EdgeInsets.zero,
+                        avatar: Icon(
+                          Icons.workspaces_rounded,
+                          size: 14,
+                          color: organization.autoGroupEnabled
+                              ? context.colors.primary
+                              : context.colors.onSurfaceVariant,
+                        ),
+                        label: const Text(
+                          'تجميع تلقائي',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        selectedColor: context.colors.primaryContainer
+                            .withValues(alpha: 0.28),
+                        backgroundColor: context.colors.surfaceContainer,
+                        side: BorderSide(
+                          color: organization.autoGroupEnabled
+                              ? context.colors.primary
+                              : context.colors.outlineVariant.withValues(
+                                  alpha: 0.5,
+                                ),
+                        ),
                       ),
-                      selectedColor: AppColors.primaryContainer.withValues(
-                        alpha: 0.28,
+                      const SizedBox(width: 4),
+                      _SortMenu(
+                        mode: sortMode,
+                        options: _sortOptions,
+                        onChanged: provider.setSortMode,
                       ),
-                      backgroundColor: AppColors.surfaceContainer,
-                      side: BorderSide(
-                        color: organization.autoGroupEnabled
-                            ? AppColors.primary
-                            : AppColors.outlineVariant.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    _SortMenu(
-                      mode: sortMode,
-                      options: _sortOptions,
-                      onChanged: provider.setSortMode,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -478,22 +486,24 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.tertiaryContainer.withValues(alpha: 0.18),
+                  color: context.colors.tertiaryContainer.withValues(
+                    alpha: 0.18,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
                       size: 16,
-                      color: AppColors.tertiary,
+                      color: context.colors.tertiary,
                     ),
                     const SizedBox(width: 6),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'الوصول محدود: تظهر الفيديوهات التي سمحت بها فقط.',
                         style: TextStyle(
-                          color: AppColors.onSurfaceVariant,
+                          color: context.colors.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -508,20 +518,20 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
           ],
           if ((provider.isLoading && provider.totalCount > 0) ||
               organization.organizing)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: LinearProgressIndicator(
                 minHeight: 2,
-                backgroundColor: AppColors.surfaceContainerHigh,
-                color: AppColors.primary,
+                backgroundColor: context.colors.surfaceContainerHigh,
+                color: context.colors.primary,
               ),
             ),
           Expanded(
             child: Consumer2<VideoLibraryProvider, VideoOrganizationProvider>(
               builder: (context, library, org, _) => RefreshIndicator(
                 onRefresh: library.refresh,
-                color: AppColors.primary,
-                backgroundColor: AppColors.surfaceContainer,
+                color: context.colors.primary,
+                backgroundColor: context.colors.surfaceContainer,
                 child: _buildBody(context, library, org, sortMode),
               ),
             ),
@@ -544,16 +554,16 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
           return _buildContent(context, provider, organization, sortMode);
         }
         if (!widget.active) return const SizedBox.shrink();
-        return const Center(
+        return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: AppColors.primary),
+              CircularProgressIndicator(color: context.colors.primary),
               SizedBox(height: 12),
               Text(
                 'جارٍ فحص الفيديوهات...',
                 style: TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 13,
                 ),
               ),
@@ -657,8 +667,8 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
               child: Text(
                 tr(context, 'المجموعات'),
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                 ),
@@ -726,8 +736,8 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
                 child: Text(
                   tr(context, 'غير مصنّفة'),
-                  style: const TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -858,9 +868,21 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
         imports?.markLocationDeleted(video.uri);
       } catch (_) {}
       await provider.invalidateDeletedVideo(video.id);
-      messenger.showSnackBar(const SnackBar(content: Text('تم حذف الفيديو')));
+      messenger.showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text('تم حذف الفيديو'),
+        ),
+      );
     } else {
-      messenger.showSnackBar(SnackBar(content: Text(outcome.userMessage)));
+      messenger.showSnackBar(
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text(outcome.userMessage),
+        ),
+      );
     }
   }
 
@@ -891,7 +913,13 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
     );
     if (!mounted) return;
     if (!outcome.isDeleted) {
-      messenger.showSnackBar(SnackBar(content: Text(outcome.userMessage)));
+      messenger.showSnackBar(
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text(outcome.userMessage),
+        ),
+      );
       return;
     }
     for (final video in videos) {
@@ -906,6 +934,8 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
     await organization.recomputeNow(provider.allVideos);
     messenger.showSnackBar(
       SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
         content: Text(
           outcome.failed > 0
               ? outcome.userMessage
@@ -925,7 +955,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerHigh,
+        backgroundColor: context.colors.surfaceContainerHigh,
         title: const Text('إعادة تسمية المجموعة'),
         content: TextField(
           controller: controller,
@@ -964,7 +994,7 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
     final targetId = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        backgroundColor: AppColors.surfaceContainerHigh,
+        backgroundColor: context.colors.surfaceContainerHigh,
         title: const Text('اختر المجموعة الهدف'),
         children: [
           for (final target in candidates)
@@ -1013,21 +1043,31 @@ class _VideoLibraryScreenState extends State<VideoLibraryScreen> {
       await provider.load();
       await organization.recomputeNow(provider.allVideos);
       messenger.showSnackBar(
-        SnackBar(content: Text('تم حذف ${videos.length} فيديوهات')),
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text('تم حذف ${videos.length} فيديوهات'),
+        ),
       );
     } else {
-      messenger.showSnackBar(SnackBar(content: Text(outcome.userMessage)));
+      messenger.showSnackBar(
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text(outcome.userMessage),
+        ),
+      );
     }
   }
 
   Widget _noResults() {
-    return const Center(
+    return Center(
       child: Padding(
         padding: EdgeInsets.all(24),
         child: Text(
           'لا توجد نتائج مطابقة للبحث.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.onSurfaceVariant),
+          style: TextStyle(color: context.colors.onSurfaceVariant),
         ),
       ),
     );
@@ -1049,11 +1089,11 @@ class _ViewToggle extends StatelessWidget {
         tooltip: tr(context, tooltip),
         style: IconButton.styleFrom(
           backgroundColor: selected
-              ? AppColors.primaryContainer.withValues(alpha: 0.35)
+              ? context.colors.primaryContainer.withValues(alpha: 0.35)
               : Colors.transparent,
           foregroundColor: selected
-              ? AppColors.primary
-              : AppColors.onSurfaceVariant,
+              ? context.colors.primary
+              : context.colors.onSurfaceVariant,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
         ),
         icon: Icon(icon, size: 20),
@@ -1062,10 +1102,10 @@ class _ViewToggle extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.5),
+          color: context.colors.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: Row(
@@ -1094,7 +1134,7 @@ class _SortMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<VideoSortMode>(
       onSelected: onChanged,
-      color: AppColors.surfaceContainerHigh,
+      color: context.colors.surfaceContainerHigh,
       itemBuilder: (context) => [
         for (final value in options)
           PopupMenuItem(
@@ -1107,13 +1147,13 @@ class _SortMenu extends StatelessWidget {
                       : Icons.radio_button_unchecked_rounded,
                   size: 18,
                   color: value == mode
-                      ? AppColors.primary
-                      : AppColors.onSurfaceVariant,
+                      ? context.colors.primary
+                      : context.colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   tr(context, value.label),
-                  style: const TextStyle(color: AppColors.onSurface),
+                  style: TextStyle(color: context.colors.onSurface),
                 ),
               ],
             ),
@@ -1122,19 +1162,19 @@ class _SortMenu extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainer,
+          color: context.colors.surfaceContainer,
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
-            color: AppColors.outlineVariant.withValues(alpha: 0.5),
+            color: context.colors.outlineVariant.withValues(alpha: 0.5),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.sort_rounded,
               size: 18,
-              color: AppColors.onSurfaceVariant,
+              color: context.colors.onSurfaceVariant,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -1145,8 +1185,8 @@ class _SortMenu extends StatelessWidget {
                   tr(context, mode.label),
                   maxLines: 1,
                   softWrap: false,
-                  style: const TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
                     fontSize: 13,
                   ),
                 ),
@@ -1173,17 +1213,17 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline_rounded,
-              color: AppColors.error,
+              color: context.colors.error,
               size: 40,
             ),
             const SizedBox(height: 10),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.onSurface,
+              style: TextStyle(
+                color: context.colors.onSurface,
                 fontSize: 13,
                 height: 1.5,
               ),

@@ -26,43 +26,36 @@ class VoxaApp extends StatelessWidget {
     this.scaffoldMessengerKey,
   });
 
-  /// Determines the ThemeData to use based on settings.
-  ThemeData _themeForSettings(
-    SettingsProvider sp,
-    Brightness platformBrightness,
-  ) {
-    switch (sp.appearanceMode) {
-      case 'amoled':
-        return AppTheme.amoled();
-      case 'light':
-        return AppTheme.light();
-      case 'system':
-        return platformBrightness == Brightness.dark
-            ? AppTheme.dark()
-            : AppTheme.light();
-      case 'dark':
-      default:
-        return AppTheme.dark();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    final platformBrightness = MediaQueryData.fromView(View.of(context))
-        .platformBrightness;
-    final theme = _themeForSettings(settings, platformBrightness);
+    final mode = settings.appearanceMode;
+    final isAmoled = mode == 'amoled';
+    final themeMode = switch (mode) {
+      'light' => ThemeMode.light,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.dark,
+    };
 
     return MaterialApp(
       title: 'Voxa',
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
       scaffoldMessengerKey: scaffoldMessengerKey,
-      theme: theme,
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.light, // deprecated when providing theme directly
+      theme: AppTheme.light(),
+      darkTheme: isAmoled ? AppTheme.amoled() : AppTheme.dark(),
+      themeMode: themeMode,
       locale: settings.locale,
       supportedLocales: const [Locale('ar'), Locale('en'), Locale('fr')],
+      localeResolutionCallback: (deviceLocale, supportedLocales) {
+        if (deviceLocale == null) return const Locale('en');
+        for (final supported in supportedLocales) {
+          if (supported.languageCode == deviceLocale.languageCode) {
+            return supported;
+          }
+        }
+        return const Locale('en');
+      },
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

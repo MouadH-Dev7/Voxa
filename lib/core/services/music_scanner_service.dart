@@ -4,6 +4,7 @@ import 'package:on_audio_query/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../data/models/models.dart';
+import 'library_path_utils.dart';
 
 enum PermissionState { granted, denied, permanentlyDenied, restricted }
 
@@ -61,6 +62,9 @@ class MusicScannerService {
       final dataPath = s.data.trim();
       final rawSize = s.size;
       final fileSizeBytes = rawSize > 0 ? rawSize : null;
+      final folderPath = folderPathFromLocation(
+        dataPath.isNotEmpty ? dataPath : uri,
+      );
       tracks.add(
         Track(
           id: s.id,
@@ -81,6 +85,7 @@ class MusicScannerService {
           dateAdded: s.dateAdded,
           mediaStoreUri: uri.startsWith('content://') ? uri : null,
           filePath: dataPath.isEmpty ? null : dataPath,
+          folderPath: folderPath,
           fileSizeBytes: fileSizeBytes,
         ),
       );

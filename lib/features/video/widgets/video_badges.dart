@@ -2,8 +2,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import 'package:voxa/app/localization/localized_text.dart';
 
-import '../../../app/theme/app_colors.dart';
-
 class VideoDurationChip extends StatelessWidget {
   final String label;
   const VideoDurationChip({super.key, required this.label});
@@ -18,7 +16,7 @@ class VideoDurationChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           color: Colors.white,
           fontSize: 12,
           fontWeight: FontWeight.w500,
@@ -43,7 +41,7 @@ class VideoResolutionChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           color: Colors.white,
           fontSize: 12,
           fontWeight: FontWeight.w500,
@@ -76,7 +74,7 @@ class VideoFavoriteButton extends StatelessWidget {
           child: Icon(
             favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             size: 16,
-            color: favorite ? AppColors.tertiary : Colors.white,
+            color: favorite ? const Color(0xFFC9A227) : Colors.white,
           ),
         ),
       ),

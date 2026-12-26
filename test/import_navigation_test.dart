@@ -39,6 +39,30 @@ class _FakePlayer extends ChangeNotifier implements PlayerProvider {
   bool playing = false;
 
   @override
+  Duration? sleepRemaining;
+
+  @override
+  bool sleepAtEndOfTrack = false;
+
+  @override
+  bool sleepFadeOut = true;
+
+  @override
+  double speed = 1.0;
+
+  @override
+  Duration? abStart;
+
+  @override
+  Duration? abEnd;
+
+  @override
+  bool get abRepeatActive => abStart != null && abEnd != null;
+
+  @override
+  List<Duration> bookmarks = const [];
+
+  @override
   Future<void> togglePlay() async {}
 
   @override

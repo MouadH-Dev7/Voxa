@@ -119,7 +119,7 @@ Future<bool?> showDeleteSelectedVideosDialog(
           child: const Text('إلغاء'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          style: FilledButton.styleFrom(backgroundColor: context.colors.error),
           onPressed: () => Navigator.of(dialogContext).pop(true),
           child: const Text('حذف'),
         ),
@@ -172,7 +172,7 @@ Future<bool?> showDeleteVideoDialog(BuildContext context, VideoItem video) {
           child: const Text('إلغاء'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          style: FilledButton.styleFrom(backgroundColor: context.colors.error),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text('حذف'),
         ),

@@ -231,6 +231,7 @@ class _FakeNetwork implements NetworkInfo {
 class _FakeNotifications implements ImportNotifications {
   final StreamController<void> _cancel = StreamController<void>.broadcast();
   final List<String> shown = [];
+  final List<String?> shownExpanded = [];
   final List<double?> shownProgress = [];
   final List<bool> shownIndeterminate = [];
 
@@ -241,10 +242,12 @@ class _FakeNotifications implements ImportNotifications {
   Future<void> show({
     required String title,
     required String text,
+    String? expandedText,
     double? progress,
     bool indeterminate = false,
   }) async {
     shown.add('$title|$text');
+    shownExpanded.add(expandedText);
     shownProgress.add(progress);
     shownIndeterminate.add(indeterminate);
   }
@@ -1595,6 +1598,140 @@ void main() {
         expect(importer.calls.single.source.normalizedUrl, _directMp3Url);
         importer.calls.single.completer.complete(_result('/tmp/warm.mp3'));
         await tester.pumpAndSettle();
+      },
+    );
+
+    test(
+      'multi-item share respects autoStartDirect: false and does not auto-download',
+      () async {
+        const secondUrl = 'https://example.com/audio/second.mp3';
+        SharedPreferences.setMockInitialValues({});
+        final storage = StorageService();
+        await storage.init();
+        final importer = _FakeImporter();
+        final resolver = _FakeResolver();
+        final imports = ImportProvider(
+          storage,
+          importer,
+          resolver: resolver,
+        );
+        addTearDown(imports.dispose);
+        await imports.load();
+
+        final results = await imports.handleSharedInputs(
+          const [
+            SharedMediaInput(
+              value: _directMp3Url,
+              type: SharedMediaType.text,
+              mimeType: 'text/plain',
+            ),
+            SharedMediaInput(
+              value: secondUrl,
+              type: SharedMediaType.text,
+              mimeType: 'text/plain',
+            ),
+          ],
+          autoStartDirect: false,
+        );
+
+        expect(results, hasLength(2));
+        expect(results.every((r) => r.source?.isDownloadable == true), isTrue);
+        expect(importer.calls, isEmpty);
+      },
+    );
+
+    test(
+      'keeps bytesReceived and progress monotonic when a retry emits lower values',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final storage = StorageService();
+        await storage.init();
+        final importer = _FakeImporter();
+        final resolver = _FakeResolver();
+        final imports = ImportProvider(
+          storage,
+          importer,
+          resolver: resolver,
+        );
+        addTearDown(imports.dispose);
+        await imports.load();
+
+        final source = _directSource(_directMp3Url);
+        final job = imports.startDownload(source, source.formatOptions.first).job;
+        expect(job, isNotNull);
+        await pumpEventQueue();
+        expect(importer.calls, hasLength(1));
+
+        final call = importer.calls.single;
+        call.onStageChanged(ImporterStage.downloading);
+        call.onProgress(
+          const DownloadProgress(bytesReceived: 2800, totalBytes: 4096),
+        );
+        expect(job!.bytesReceived, 2800);
+        expect(job.totalBytes, 4096);
+        expect(job.progress, closeTo(2800 / 4096, 0.001));
+
+        call.onProgress(
+          const DownloadProgress(bytesReceived: 1000, totalBytes: 2048),
+        );
+        expect(job.bytesReceived, 2800);
+        expect(job.totalBytes, 4096);
+        expect(job.progress, closeTo(2800 / 4096, 0.001));
+
+        call.completer.complete(_result('/tmp/monotonic.mp3'));
+        await pumpEventQueue();
+      },
+    );
+
+    test(
+      'multi-file notification shows expanded list of all active files and overall progress',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final storage = StorageService();
+        await storage.init();
+        final importer = _FakeImporter();
+        final resolver = _FakeResolver();
+        final notifications = _FakeNotifications();
+        final imports = ImportProvider(
+          storage,
+          importer,
+          resolver: resolver,
+          notifications: notifications,
+          maxConcurrentAudioDownloads: () => 2,
+          maxConcurrentVideoDownloads: () => 2,
+        );
+        addTearDown(imports.dispose);
+        await imports.load();
+
+        final s1 = _directSource('https://example.com/a.mp3');
+        final s2 = _directSource('https://example.com/b.mp3');
+        imports.startDownload(s1, s1.formatOptions.first);
+        imports.startDownload(s2, s2.formatOptions.first);
+        await pumpEventQueue();
+        expect(importer.calls, hasLength(2));
+
+        importer.calls[0].onStageChanged(ImporterStage.downloading);
+        importer.calls[0].onProgress(
+          const DownloadProgress(bytesReceived: 2048, totalBytes: 4096),
+        );
+        importer.calls[1].onStageChanged(ImporterStage.downloading);
+        importer.calls[1].onProgress(
+          const DownloadProgress(bytesReceived: 1024, totalBytes: 4096),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+
+        expect(notifications.shown, isNotEmpty);
+        expect(notifications.shown.last, contains('2 ملفات'));
+        expect(notifications.shownExpanded.last, isNotNull);
+        expect(notifications.shownExpanded.last!, contains('50%'));
+        expect(notifications.shownExpanded.last!, contains('25%'));
+        expect(notifications.shownIndeterminate.last, isFalse);
+        expect(notifications.shownProgress.last, closeTo(0.375, 0.01));
+
+        for (final c in importer.calls) {
+          c.completer.complete(_result('/tmp/done.mp3'));
+        }
+        await pumpEventQueue();
       },
     );
   });

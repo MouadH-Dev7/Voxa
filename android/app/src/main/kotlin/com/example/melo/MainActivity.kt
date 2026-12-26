@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.RecoverableSecurityException
 import android.content.ContentUris
 import android.content.ContentValues
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaCodec
@@ -50,6 +51,8 @@ class MainActivity : AudioServiceActivity() {
             "com.example.melo/video_volume_events"
         private const val IMPORT_NOTIFICATION_ID = 8801
         private const val IMPORT_NOTIFICATION_CHANNEL_ID = "com.example.melo.imports"
+        private const val EXTRA_OPEN_IMPORT_CENTER = "com.example.melo.OPEN_IMPORT_CENTER"
+        private const val OPEN_IMPORT_REQUEST_CODE = 8805
         private const val DELETE_REQUEST_CODE = 8801
         private const val DELETE_RECOVERABLE_REQUEST_CODE = 8802
         private const val VIDEO_DELETE_REQUEST_CODE = 8803
@@ -61,13 +64,36 @@ class MainActivity : AudioServiceActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var mediaToolsChannel: MethodChannel? = null
     private var youtubeResolverChannel: MethodChannel? = null
+    private var importProgressChannel: MethodChannel? = null
+    @Volatile
+    private var pendingOpenImportCenter = false
     @Volatile
     private var pendingDeleteResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        handleOpenImportIntent(intent)
         // yt-dlp (and its Python runtime) initializes lazily on first fallback
         // use; NewPipe needs no context and is initialized on first resolve.
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenImportIntent(intent)
+    }
+
+    private fun handleOpenImportIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_IMPORT_CENTER, false) != true) return
+        intent.removeExtra(EXTRA_OPEN_IMPORT_CENTER)
+        val channel = importProgressChannel
+        if (channel != null) {
+            mainHandler.post {
+                channel.invokeMethod("openImportCenter", null)
+            }
+        } else {
+            pendingOpenImportCenter = true
+        }
     }
     @Volatile
     private var pendingDeleteUri: Uri? = null
@@ -104,10 +130,16 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, IMPORT_PROGRESS_CHANNEL)
-            .setMethodCallHandler { call, result ->
+        val importChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, IMPORT_PROGRESS_CHANNEL)
+        importProgressChannel = importChannel
+        importChannel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "update" -> result.success(updateImportProgressNotification(call))
+                    "consumePendingOpenImport" -> {
+                        val pending = pendingOpenImportCenter
+                        pendingOpenImportCenter = false
+                        result.success(pending)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -509,14 +541,16 @@ class MainActivity : AudioServiceActivity() {
             it.id == IMPORT_NOTIFICATION_ID
         } ?: return false
         val original = active.notification
-        // The Cancel button belongs to flutter_foreground_task; reusing its
-        // PendingIntent keeps the exact same cancel pipeline.
+        // The Cancel button belongs to flutter_foreground_task; reuse its
+        // PendingIntent when available without hiding the progress bar if the
+        // plugin action has not attached yet.
         val cancelAction = original.actions?.firstOrNull {
             it.actionIntent != null
-        } ?: return false
+        }
 
         val title = call.argument<String>("title") ?: return false
         val text = call.argument<String>("text") ?: ""
+        val expandedText = call.argument<String>("expandedText")?.takeIf { it.isNotBlank() } ?: text
         val indeterminate = call.argument<Boolean>("indeterminate") ?: false
         val progress = (call.argument<Double>("progress") ?: 0.0).coerceIn(0.0, 1.0)
         val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -525,24 +559,37 @@ class MainActivity : AudioServiceActivity() {
             IMPORT_NOTIFICATION_CHANNEL_ID
         }
 
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_IMPORT_CENTER, true)
+        }
+        val contentPendingIntent = PendingIntent.getActivity(
+            this,
+            OPEN_IMPORT_REQUEST_CODE,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setContentIntent(original.contentIntent)
+            .setContentIntent(contentPendingIntent)
             .setVisibility(original.visibility)
             .setProgress(
                 1000,
                 if (indeterminate) 0 else (progress * 1000).toInt(),
                 indeterminate
             )
-            .addAction(cancelAction.icon, cancelAction.title, cancelAction.actionIntent)
+        if (cancelAction != null) {
+            builder.addAction(cancelAction.icon, cancelAction.title, cancelAction.actionIntent)
+        }
 
         manager.notify(IMPORT_NOTIFICATION_ID, builder.build())
         return true

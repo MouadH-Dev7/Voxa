@@ -11,9 +11,12 @@ abstract class ImportNotifications {
   ///
   /// [progress] is a 0..1 fraction when the engine reports one; [indeterminate]
   /// is true for stages that have no measurable percentage yet.
+  /// [expandedText] provides multi-line details (e.g. per-file progress when
+  /// multiple downloads are active) for the expanded notification view.
   Future<void> show({
     required String title,
     required String text,
+    String? expandedText,
     double? progress,
     bool indeterminate = false,
   });
@@ -31,6 +34,7 @@ class NoopImportNotifications implements ImportNotifications {
   Future<void> show({
     required String title,
     required String text,
+    String? expandedText,
     double? progress,
     bool indeterminate = false,
   }) async {}

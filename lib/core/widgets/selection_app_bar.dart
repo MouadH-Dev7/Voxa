@@ -28,14 +28,14 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       leading: IconButton(
         icon: const Icon(Icons.close_rounded),
-        color: AppColors.onSurface,
+        color: context.colors.onSurface,
         tooltip: tr(context, 'إلغاء التحديد'),
         onPressed: onClose,
       ),
       title: Text(
         '$count محدد',
-        style: const TextStyle(
-          color: AppColors.onSurface,
+        style: TextStyle(
+          color: context.colors.onSurface,
           fontSize: 18,
           fontWeight: FontWeight.w500,
         ),
@@ -44,14 +44,14 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
         if (onSelectAll != null)
           IconButton(
             icon: const Icon(Icons.select_all_rounded),
-            color: AppColors.onSurface,
+            color: context.colors.onSurface,
             tooltip: tr(context, 'تحديد الكل'),
             onPressed: onSelectAll,
           ),
         ...actions,
         const SizedBox(width: AppSpacing.xs),
       ],
-      backgroundColor: AppColors.surfaceContainer,
+      backgroundColor: context.colors.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
     );

@@ -33,6 +33,22 @@ class _FakePlayer extends ChangeNotifier implements PlayerProvider {
   @override
   bool playing = false;
   @override
+  Duration? sleepRemaining;
+  @override
+  bool sleepAtEndOfTrack = false;
+  @override
+  bool sleepFadeOut = true;
+  @override
+  double speed = 1.0;
+  @override
+  Duration? abStart;
+  @override
+  Duration? abEnd;
+  @override
+  bool get abRepeatActive => abStart != null && abEnd != null;
+  @override
+  List<Duration> bookmarks = const [];
+  @override
   Future<void> togglePlay() async {}
   @override
   Future<void> next() async {}
@@ -132,5 +148,36 @@ void main() {
     expect(AppStrings.translate('الأصوات', 'fr'), 'Sons');
     expect(AppStrings.translate('مكتبة الأصوات', 'en'), 'Sound library');
     expect(AppStrings.translate('${3} صوت محلي', 'en'), '3 local sounds');
+  });
+
+  test('library organization labels and counts are localized', () {
+    expect(
+      AppStrings.translate('إدارة مجلدات الفحص', 'en'),
+      'Manage scanned folders',
+    );
+    expect(
+      AppStrings.translate('إدارة مجلدات الفحص', 'fr'),
+      'Gérer les dossiers analysés',
+    );
+    expect(AppStrings.translate('الملفات المكررة', 'en'), 'Duplicate files');
+    expect(AppStrings.translate('مجلد غير معروف', 'fr'), 'Dossier inconnu');
+    expect(AppStrings.translate('الأقدم إضافة', 'en'), 'Oldest added');
+    expect(AppStrings.translate('الصيغة', 'fr'), 'Format');
+    expect(AppStrings.translate('تصفية المكتبة', 'en'), 'Filter library');
+    expect(
+      AppStrings.translate('تطبيق الفلاتر', 'fr'),
+      'Appliquer les filtres',
+    );
+    expect(
+      AppStrings.translate('تم العثور على 2 مجموعة من الملفات المكررة', 'en'),
+      'Found 2 duplicate groups',
+    );
+    expect(
+      AppStrings.translate('تم العثور على 2 مجموعة من الملفات المكررة', 'fr'),
+      '2 groupes de doublons trouvés',
+    );
+    expect(AppStrings.translate('تصفية (3)', 'en'), 'Filter (3)');
+    expect(AppStrings.translate('نسخ متعددة (2)', 'fr'), '2 copies');
+    expect(AppStrings.translate('${3} ملف صوتي', 'en'), '3 audio files');
   });
 }

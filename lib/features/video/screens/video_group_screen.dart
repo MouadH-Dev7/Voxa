@@ -104,18 +104,18 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
 
     if (group == null) {
       return Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.colors.surface,
           title: const Text('المجموعة'),
         ),
-        body: const Center(
+        body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
               'لم تعد هذه المجموعة موجودة بعد التحديث.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: context.colors.onSurfaceVariant),
             ),
           ),
         ),
@@ -144,7 +144,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       appBar: selectionMode
           ? SelectionAppBar(
               count: selectedVideos.length,
@@ -159,9 +159,9 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
               actions: [
                 IconButton(
                   tooltip: tr(context, 'حذف المحدد'),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
-                    color: AppColors.error,
+                    color: context.colors.error,
                   ),
                   onPressed: () => _deleteSelectedVideos(
                     context,
@@ -173,7 +173,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
               ],
             )
           : AppBar(
-              backgroundColor: AppColors.surface,
+              backgroundColor: context.colors.surface,
               surfaceTintColor: Colors.transparent,
               title: Text(
                 group.displayName,
@@ -184,7 +184,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
               actions: [
                 PopupMenuButton<_GroupSortMode>(
                   tooltip: tr(context, 'ترتيب الحلقات'),
-                  color: AppColors.surfaceContainerHigh,
+                  color: context.colors.surfaceContainerHigh,
                   onSelected: (mode) => setState(() => _sortMode = mode),
                   itemBuilder: (_) => [
                     for (final mode in _GroupSortMode.values)
@@ -199,8 +199,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                   : Icons.radio_button_unchecked_rounded,
                               size: 18,
                               color: mode == _sortMode
-                                  ? AppColors.primary
-                                  : AppColors.onSurfaceVariant,
+                                  ? context.colors.primary
+                                  : context.colors.onSurfaceVariant,
                             ),
                             const SizedBox(width: 8),
                             Flexible(child: Text(mode.label)),
@@ -208,14 +208,14 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                         ),
                       ),
                   ],
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.sort_rounded,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.colors.onSurfaceVariant,
                   ),
                 ),
                 PopupMenuButton<String>(
                   tooltip: tr(context, 'خيارات المجموعة'),
-                  color: AppColors.surfaceContainerHigh,
+                  color: context.colors.surfaceContainerHigh,
                   onSelected: (value) {
                     if (value == 'rename') _renameGroup(context, group);
                     if (value == 'merge') _mergeGroup(context, group);
@@ -223,7 +223,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                       _deleteGroup(context, group, library);
                     }
                   },
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'rename',
                       child: Row(
@@ -254,13 +254,13 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                           Icon(
                             Icons.delete_forever_rounded,
                             size: 18,
-                            color: AppColors.error,
+                            color: context.colors.error,
                           ),
                           SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               'حذف المجموعة نهائيًا',
-                              style: TextStyle(color: AppColors.error),
+                              style: TextStyle(color: context.colors.error),
                             ),
                           ),
                         ],
@@ -296,8 +296,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                 tr(context, group.countsLabel),
                                 if (sizeText.isNotEmpty) sizeText,
                               ].join(' • '),
-                              style: const TextStyle(
-                                color: AppColors.onSurfaceVariant,
+                              style: TextStyle(
+                                color: context.colors.onSurfaceVariant,
                                 fontSize: 12.5,
                               ),
                             ),
@@ -305,8 +305,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 'شاهدت $watchedCount من ${primaryPlaylist.length}',
-                                style: const TextStyle(
-                                  color: AppColors.primary,
+                                style: TextStyle(
+                                  color: context.colors.primary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -321,8 +321,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                             .clamp(0.0, 1.0),
                                   minHeight: 5,
                                   backgroundColor:
-                                      AppColors.surfaceContainerHighest,
-                                  color: AppColors.primary,
+                                      context.colors.surfaceContainerHighest,
+                                  color: context.colors.primary,
                                 ),
                               ),
                             ],
@@ -353,16 +353,16 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                   TextField(
                     controller: _searchController,
                     onChanged: (v) => setState(() => _query = v),
-                    style: const TextStyle(color: AppColors.onSurface),
+                    style: TextStyle(color: context.colors.onSurface),
                     decoration: InputDecoration(
                       hintText: tr(context, 'ابحث داخل المجموعة...'),
-                      hintStyle: const TextStyle(
-                        color: AppColors.outline,
+                      hintStyle: TextStyle(
+                        color: context.colors.outline,
                         fontSize: 13,
                       ),
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.colors.onSurfaceVariant,
                       ),
                       suffixIcon: _query.isEmpty
                           ? null
@@ -372,27 +372,27 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                 _searchController.clear();
                                 setState(() => _query = '');
                               },
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close_rounded,
-                                color: AppColors.onSurfaceVariant,
+                                color: context.colors.onSurfaceVariant,
                               ),
                             ),
                       filled: true,
-                      fillColor: AppColors.surfaceContainerHigh,
+                      fillColor: context.colors.surfaceContainerHigh,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 10,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(
-                          color: AppColors.outlineVariant,
+                        borderSide: BorderSide(
+                          color: context.colors.outlineVariant,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(
-                          color: AppColors.outlineVariant,
+                        borderSide: BorderSide(
+                          color: context.colors.outlineVariant,
                         ),
                       ),
                     ),
@@ -461,14 +461,14 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                       ? Icons.movie_filter_outlined
                       : Icons.layers_outlined,
                   size: 18,
-                  color: AppColors.primary,
+                  color: context.colors.primary,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${tr(context, season.displayTitle)} (${sorted.length})',
-                    style: const TextStyle(
-                      color: AppColors.onSurface,
+                    style: TextStyle(
+                      color: context.colors.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
@@ -478,7 +478,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                   isCollapsed
                       ? Icons.expand_more_rounded
                       : Icons.expand_less_rounded,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.colors.onSurfaceVariant,
                 ),
               ],
             ),
@@ -525,8 +525,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                     '${tr(context, entry.displayLabel)}${watched ? '، ${tr(context, 'تمت مشاهدته')}' : ''}',
                 child: Material(
                   color: isSelected
-                      ? AppColors.primaryContainer.withValues(alpha: 0.20)
-                      : AppColors.surfaceContainer,
+                      ? context.colors.primaryContainer.withValues(alpha: 0.20)
+                      : context.colors.surfaceContainer,
                   borderRadius: BorderRadius.circular(12),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -552,8 +552,10 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.primary
-                              : AppColors.outlineVariant.withValues(alpha: 0.4),
+                              ? context.colors.primary
+                              : context.colors.outlineVariant.withValues(
+                                  alpha: 0.4,
+                                ),
                           width: isSelected ? 1.5 : 1,
                         ),
                       ),
@@ -579,8 +581,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                   top: 4,
                                   child: Container(
                                     padding: const EdgeInsets.all(2),
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.primary,
+                                    decoration: BoxDecoration(
+                                      color: context.colors.primary,
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
@@ -602,8 +604,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                   autoDirection: true,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.onSurface,
+                                  style: TextStyle(
+                                    color: context.colors.onSurface,
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -615,8 +617,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                     autoDirection: true,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AppColors.onSurfaceVariant,
+                                    style: TextStyle(
+                                      color: context.colors.onSurfaceVariant,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -632,8 +634,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                         if (resolution.isNotEmpty) resolution,
                                         if (sizeText.isNotEmpty) sizeText,
                                       ].join(' • '),
-                                      style: const TextStyle(
-                                        color: AppColors.outline,
+                                      style: TextStyle(
+                                        color: context.colors.outline,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -644,7 +646,9 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                           vertical: 1,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.tertiaryContainer
+                                          color: context
+                                              .colors
+                                              .tertiaryContainer
                                               .withValues(alpha: 0.25),
                                           borderRadius: BorderRadius.circular(
                                             99,
@@ -652,8 +656,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                         ),
                                         child: Text(
                                           'نسخ متعددة (${entry.variants.length})',
-                                          style: const TextStyle(
-                                            color: AppColors.tertiary,
+                                          style: TextStyle(
+                                            color: context.colors.tertiary,
                                             fontSize: 9.5,
                                             fontWeight: FontWeight.w500,
                                           ),
@@ -668,9 +672,10 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                     child: LinearProgressIndicator(
                                       value: progress,
                                       minHeight: 3,
-                                      backgroundColor:
-                                          AppColors.surfaceContainerHighest,
-                                      color: AppColors.primary,
+                                      backgroundColor: context
+                                          .colors
+                                          .surfaceContainerHighest,
+                                      color: context.colors.primary,
                                     ),
                                   ),
                                 ],
@@ -687,14 +692,14 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                     ? Icons.check_circle_rounded
                                     : Icons.radio_button_unchecked_rounded,
                                 color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.onSurfaceVariant,
+                                    ? context.colors.primary
+                                    : context.colors.onSurfaceVariant,
                               ),
                             )
                           else
                             PopupMenuButton<String>(
                               tooltip: tr(context, 'خيارات الحلقة'),
-                              color: AppColors.surfaceContainerHigh,
+                              color: context.colors.surfaceContainerHigh,
                               onSelected: (action) => _handleEpisodeAction(
                                 context,
                                 action: action,
@@ -704,7 +709,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                 organization: organization,
                                 library: library,
                               ),
-                              itemBuilder: (_) => const [
+                              itemBuilder: (_) => [
                                 PopupMenuItem(
                                   value: 'open',
                                   child: Row(
@@ -760,13 +765,13 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
                                       Icon(
                                         Icons.delete_forever_rounded,
                                         size: 18,
-                                        color: AppColors.error,
+                                        color: context.colors.error,
                                       ),
                                       SizedBox(width: 8),
                                       Text(
                                         'حذف نهائيًا',
                                         style: TextStyle(
-                                          color: AppColors.error,
+                                          color: context.colors.error,
                                         ),
                                       ),
                                     ],
@@ -851,7 +856,11 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
         final ok = await shareVideo(video);
         if (!ok && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذر فتح قائمة المشاركة')),
+            const SnackBar(
+              duration: Duration(seconds: 2),
+              persist: false,
+              content: Text('تعذر فتح قائمة المشاركة'),
+            ),
           );
         }
       case 'move':
@@ -877,10 +886,20 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
           await library.invalidateDeletedVideo(video.id);
           await organization.recomputeNow(library.allVideos);
           messenger.showSnackBar(
-            const SnackBar(content: Text('تم حذف الفيديو')),
+            const SnackBar(
+              duration: Duration(seconds: 2),
+              persist: false,
+              content: Text('تم حذف الفيديو'),
+            ),
           );
         } else {
-          messenger.showSnackBar(SnackBar(content: Text(outcome.userMessage)));
+          messenger.showSnackBar(
+            SnackBar(
+              duration: Duration(seconds: 2),
+              persist: false,
+              content: Text(outcome.userMessage),
+            ),
+          );
         }
     }
   }
@@ -912,7 +931,13 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
     );
     if (!mounted) return;
     if (!outcome.isDeleted) {
-      messenger.showSnackBar(SnackBar(content: Text(outcome.userMessage)));
+      messenger.showSnackBar(
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text(outcome.userMessage),
+        ),
+      );
       return;
     }
     for (final video in videos) {
@@ -927,6 +952,8 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
     await organization.recomputeNow(library.allVideos);
     messenger.showSnackBar(
       SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
         content: Text(
           outcome.failed > 0
               ? outcome.userMessage
@@ -943,7 +970,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerHigh,
+        backgroundColor: context.colors.surfaceContainerHigh,
         title: const Text('إعادة تسمية المجموعة'),
         content: TextField(
           controller: controller,
@@ -977,14 +1004,18 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
         .toList(growable: false);
     if (candidates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا توجد مجموعة أخرى للدمج معها')),
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text('لا توجد مجموعة أخرى للدمج معها'),
+        ),
       );
       return;
     }
     final targetId = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        backgroundColor: AppColors.surfaceContainerHigh,
+        backgroundColor: context.colors.surfaceContainerHigh,
         title: const Text('اختر المجموعة الهدف'),
         children: [
           for (final target in candidates)
@@ -1012,7 +1043,7 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
     final target = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerHigh,
+        backgroundColor: context.colors.surfaceContainerHigh,
         title: const Text('نقل إلى مجموعة'),
         content: SingleChildScrollView(
           child: Column(
@@ -1092,11 +1123,21 @@ class _VideoGroupScreenState extends State<VideoGroupScreen> {
       await library.load();
       await organization.recomputeNow(library.allVideos);
       messenger.showSnackBar(
-        SnackBar(content: Text('تم حذف ${videos.length} فيديوهات')),
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text('تم حذف ${videos.length} فيديوهات'),
+        ),
       );
       if (context.mounted) Navigator.of(context).maybePop();
     } else {
-      messenger.showSnackBar(SnackBar(content: Text(outcome.userMessage)));
+      messenger.showSnackBar(
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text(outcome.userMessage),
+        ),
+      );
     }
   }
 }
@@ -1146,7 +1187,7 @@ Future<bool?> showDeleteGroupDialog(
           child: const Text('إلغاء'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          style: FilledButton.styleFrom(backgroundColor: context.colors.error),
           onPressed: () => Navigator.of(dialogContext).pop(true),
           child: const Text('حذف الكل'),
         ),

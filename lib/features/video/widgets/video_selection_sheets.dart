@@ -22,7 +22,7 @@ abstract class _SheetScaffold extends StatelessWidget {
           maxHeight: MediaQuery.sizeOf(context).height * 0.78,
         ),
         child: Material(
-          color: AppColors.surfaceContainerLow,
+          color: context.colors.surfaceContainerLow,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           clipBehavior: Clip.antiAlias,
           child: Padding(
@@ -35,15 +35,15 @@ abstract class _SheetScaffold extends StatelessWidget {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.outlineVariant,
+                    color: context.colors.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.onSurface,
+                  style: TextStyle(
+                    color: context.colors.onSurface,
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
@@ -82,11 +82,13 @@ class PlaybackSpeedSheet extends _SheetScaffold {
             speed == selected
                 ? Icons.check_circle
                 : Icons.radio_button_unchecked,
-            color: speed == selected ? AppColors.primary : AppColors.outline,
+            color: speed == selected
+                ? context.colors.primary
+                : context.colors.outline,
           ),
           title: Text(
             '${speed.toStringAsFixed(speed % 1 == 0 ? 1 : 2)}×',
-            style: const TextStyle(color: AppColors.onSurface),
+            style: TextStyle(color: context.colors.onSurface),
           ),
           onTap: () {
             onSelected(speed);
@@ -126,17 +128,17 @@ class SubtitleSelectionSheet extends _SheetScaffold {
                 ? Icons.check_circle
                 : Icons.radio_button_unchecked,
             color: track.id == effective
-                ? AppColors.primary
-                : AppColors.outline,
+                ? context.colors.primary
+                : context.colors.outline,
           ),
           title: Text(
             track.displayLabel,
-            style: const TextStyle(color: AppColors.onSurface),
+            style: TextStyle(color: context.colors.onSurface),
           ),
           subtitle: track.isExternal
-              ? const Text(
+              ? Text(
                   'ملف خارجي',
-                  style: TextStyle(color: AppColors.onSurfaceVariant),
+                  style: TextStyle(color: context.colors.onSurfaceVariant),
                 )
               : null,
           onTap: () {
@@ -144,19 +146,19 @@ class SubtitleSelectionSheet extends _SheetScaffold {
             Navigator.pop(context);
           },
         ),
-      const Divider(color: AppColors.outlineVariant),
+      Divider(color: context.colors.outlineVariant),
       ListTile(
-        leading: const Icon(
+        leading: Icon(
           Icons.add_box_outlined,
-          color: AppColors.onSurfaceVariant,
+          color: context.colors.onSurfaceVariant,
         ),
-        title: const Text(
+        title: Text(
           'استيراد ملف ترجمة',
-          style: TextStyle(color: AppColors.onSurface),
+          style: TextStyle(color: context.colors.onSurface),
         ),
-        subtitle: const Text(
+        subtitle: Text(
           'SRT / ASS / SSA / WebVTT',
-          style: TextStyle(color: AppColors.onSurfaceVariant),
+          style: TextStyle(color: context.colors.onSurfaceVariant),
         ),
         onTap: () {
           Navigator.pop(context);
@@ -194,18 +196,18 @@ class AudioTrackSelectionSheet extends _SheetScaffold {
                 ? Icons.check_circle
                 : Icons.radio_button_unchecked,
             color: track.id == effective
-                ? AppColors.primary
-                : AppColors.outline,
+                ? context.colors.primary
+                : context.colors.outline,
           ),
           title: Text(
             track.displayLabel,
-            style: const TextStyle(color: AppColors.onSurface),
+            style: TextStyle(color: context.colors.onSurface),
           ),
           subtitle: track.detailLabel.isEmpty
               ? null
               : Text(
                   track.detailLabel,
-                  style: const TextStyle(color: AppColors.onSurfaceVariant),
+                  style: TextStyle(color: context.colors.onSurfaceVariant),
                 ),
           onTap: () {
             onSelected(track.id);
@@ -254,9 +256,9 @@ class VideoSettingsSheet extends _SheetScaffold {
             onChanged(settings.copyWith(seekGestureEnabled: value)),
       ),
       ListTile(
-        title: const Text(
+        title: Text(
           'حساسية الإيماءات',
-          style: TextStyle(color: AppColors.onSurface),
+          style: TextStyle(color: context.colors.onSurface),
         ),
         subtitle: Slider(
           value: settings.gestureSensitivity,
@@ -280,7 +282,7 @@ class VideoSettingsSheet extends _SheetScaffold {
                 '${ms ~/ 1000} ث',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.onSurface),
+                style: TextStyle(color: context.colors.onSurface),
               ),
             ),
         ],
@@ -290,7 +292,7 @@ class VideoSettingsSheet extends _SheetScaffold {
           }
         },
       ),
-      const Divider(color: AppColors.outlineVariant),
+      Divider(color: context.colors.outlineVariant),
       _DropdownRow<VideoFitMode>(
         title: 'نسبة الأبعاد',
         value: settings.fitMode,
@@ -302,7 +304,7 @@ class VideoSettingsSheet extends _SheetScaffold {
                 _fitLabel(mode),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.onSurface),
+                style: TextStyle(color: context.colors.onSurface),
               ),
             ),
         ],
@@ -339,11 +341,11 @@ class _DropdownRow<T> extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(color: AppColors.onSurface)),
+                Text(title, style: TextStyle(color: context.colors.onSurface)),
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: const TextStyle(color: AppColors.onSurfaceVariant),
+                    style: TextStyle(color: context.colors.onSurfaceVariant),
                   ),
               ],
             ),
@@ -355,7 +357,7 @@ class _DropdownRow<T> extends StatelessWidget {
                 value: value,
                 isDense: true,
                 isExpanded: true,
-                dropdownColor: AppColors.surfaceContainerLow,
+                dropdownColor: context.colors.surfaceContainerLow,
                 items: items,
                 onChanged: onChanged,
               ),
@@ -388,9 +390,9 @@ class _SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SwitchListTile(
-      title: Text(label, style: const TextStyle(color: AppColors.onSurface)),
+      title: Text(label, style: TextStyle(color: context.colors.onSurface)),
       value: value,
-      activeThumbColor: AppColors.primary,
+      activeThumbColor: context.colors.primary,
       onChanged: onChanged,
     );
   }

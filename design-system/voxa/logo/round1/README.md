@@ -20,6 +20,15 @@
 
 **Recommendation: B — Meter V.** It is the most distinctive at a glance, owns a repeatable construction (horizontal cuts at exact 10 / 13 px gaps), and gives the app icon a memorable silhouette while staying a clear V. Colour hint: aqua `#17E9C4` on warm graphite `#141312` (see `color-hint-b.png`).
 
+## Addendum — app-icon preview (B1 vs B2)
+
+- `voxa-concept-b2-meter-v.svg` — B with **two thicker pairs**: bands 30–74 and 88–132 (44-unit bands, 14-unit gaps), solid base 146–224. Audit: 100/100, no warnings.
+- `app-icon-preview.png` — 1600 × 1400 preview board:
+  - concepts A, B1 (three pairs), B2 (two thicker pairs), C as colour app icons (aqua `#17E9C4` tile, graphite `#141312` mark);
+  - each inside a circular (50%) and a rounded-square (23% corner radius) mask;
+  - at 48dp shown at 3× (144px per icon) on light `#F7F4EE` and dark `#141312` panels, side by side;
+  - plus a 48dp @1× (48px) strip for true-size legibility.
+
 ## Files
 
 - `voxa-concept-a-lamp-v.svg`, `voxa-a-lockup.svg` — symbol + horizontal lockup (black master).

@@ -89,6 +89,9 @@ class AppCurves {
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Curves.easeInOutCubic;
   static const Curve entrance = Curves.easeOut;
+
+  /// Exit curve paired with [standard] for fades and replacements.
+  static const Curve exit = Curves.easeInCubic;
 }
 
 /// Opacity levels for text/icons and disabled states.

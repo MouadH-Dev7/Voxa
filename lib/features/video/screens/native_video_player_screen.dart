@@ -229,6 +229,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.showSnackBar(
       SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
         content: Text('استئناف من ${formatVideoTime(start)}'),
         action: SnackBarAction(
           label: tr(context, 'من البداية'),
@@ -419,13 +421,25 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
       } catch (_) {}
       if (!mounted) return;
       navigator.pop();
-      messenger?.showSnackBar(const SnackBar(content: Text('تم حذف الفيديو')));
+      messenger?.showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          content: Text('تم حذف الفيديو'),
+        ),
+      );
       return;
     }
     setState(() => _deleting = false);
     await _reopenAt(resumeAt, play: wasPlaying);
     if (!mounted) return;
-    messenger?.showSnackBar(SnackBar(content: Text(outcome.userMessage)));
+    messenger?.showSnackBar(
+      SnackBar(
+        duration: Duration(seconds: 2),
+        persist: false,
+        content: Text(outcome.userMessage),
+      ),
+    );
   }
 
   void _scheduleHide() {
@@ -765,10 +779,10 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
   @override
   Widget build(BuildContext context) {
     if (_deleting) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: context.colors.primary),
         ),
       );
     }
@@ -780,8 +794,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
           final error = _engine.error;
           if (error != null) return _buildError();
           if (!_engine.isInitialized) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+            return Center(
+              child: CircularProgressIndicator(color: context.colors.primary),
             );
           }
           return LayoutBuilder(
@@ -801,9 +815,9 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
-                color: AppColors.error,
+                color: context.colors.error,
                 size: 44,
               ),
               const SizedBox(height: 12),
@@ -1045,7 +1059,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
               ),
               iconSize: 40,
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.primaryContainer,
+                backgroundColor: context.colors.primaryContainer,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -1162,7 +1176,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
                             fontSize: 11,
                           ),
                         ),
-                        backgroundColor: AppColors.primaryContainer,
+                        backgroundColor: context.colors.primaryContainer,
                         onPressed: _cancelSleepTimer,
                       ),
                   ],
@@ -1242,15 +1256,15 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
                 ),
                 FractionallySizedBox(
                   widthFactor: played,
-                  child: Container(height: 4, color: AppColors.primary),
+                  child: Container(height: 4, color: context.colors.primary),
                 ),
                 Align(
                   alignment: Alignment(-1 + 2 * played, 0),
                   child: Container(
                     width: 16,
                     height: 16,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
+                    decoration: BoxDecoration(
+                      color: context.colors.primary,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -1329,12 +1343,15 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
             Expanded(
               child: RotatedBox(
                 quarterTurns: 3,
-                child: LinearProgressIndicator(
-                  value: value,
-                  backgroundColor: Colors.white24,
-                  color: AppColors.primary,
-                  minHeight: 8,
-                  borderRadius: BorderRadius.circular(4),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: LinearProgressIndicator(
+                    value: value,
+                    backgroundColor: Colors.white24,
+                    color: context.colors.primary,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
             ),
@@ -1462,13 +1479,13 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
   }
 
   Widget _buildBufferingIndicator() {
-    return const Center(
+    return Center(
       child: SizedBox(
         width: 42,
         height: 42,
         child: CircularProgressIndicator(
           strokeWidth: 3,
-          color: AppColors.primary,
+          color: context.colors.primary,
         ),
       ),
     );
@@ -1633,7 +1650,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerHigh,
+      backgroundColor: context.colors.surfaceContainerHigh,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheet) {
           Widget section(String title, List<Widget> children) => Padding(
@@ -1643,8 +1660,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1672,10 +1689,10 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'خيارات المشغل',
                       style: TextStyle(
-                        color: AppColors.onSurface,
+                        color: context.colors.onSurface,
                         fontSize: 17,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1824,10 +1841,10 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen>
                     ]),
                     section('أخرى', [
                       ActionChip(
-                        avatar: const Icon(
+                        avatar: Icon(
                           Icons.delete_forever_rounded,
                           size: 16,
-                          color: AppColors.error,
+                          color: context.colors.error,
                         ),
                         label: const Text('حذف نهائيًا'),
                         onPressed: () {

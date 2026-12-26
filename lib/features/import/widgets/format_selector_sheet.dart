@@ -29,7 +29,7 @@ class FormatSelectorSheet extends StatefulWidget {
     return showModalBottomSheet<MediaFormatOption>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerHigh,
+      backgroundColor: context.colors.surfaceContainerHigh,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -107,16 +107,16 @@ class _FormatSelectorSheetState extends State<FormatSelectorSheet> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.outlineVariant,
+                          color: context.colors.outlineVariant,
                           borderRadius: BorderRadius.circular(99),
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'اختر الصيغة للتنزيل',
                       style: TextStyle(
-                        color: AppColors.onSurface,
+                        color: context.colors.onSurface,
                         fontSize: 18,
                         fontWeight: FontWeight.w500,
                       ),
@@ -126,8 +126,8 @@ class _FormatSelectorSheetState extends State<FormatSelectorSheet> {
                       subtitleParts.join(' • '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.onSurfaceVariant,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 13,
                       ),
                     ),
@@ -139,8 +139,8 @@ class _FormatSelectorSheetState extends State<FormatSelectorSheet> {
                           audioOptions.length,
                           videoOptions.length,
                         ),
-                        style: const TextStyle(
-                          color: AppColors.primary,
+                        style: TextStyle(
+                          color: context.colors.primary,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
@@ -196,8 +196,8 @@ class _FormatSelectorSheetState extends State<FormatSelectorSheet> {
                                 context,
                                 '$unavailableVideoCount صيغة فيديو غير متاحة على هذا الجهاز.',
                               ),
-                              style: const TextStyle(
-                                color: AppColors.onSurfaceVariant,
+                              style: TextStyle(
+                                color: context.colors.onSurfaceVariant,
                                 fontSize: 12,
                                 height: 1.4,
                               ),
@@ -216,7 +216,7 @@ class _FormatSelectorSheetState extends State<FormatSelectorSheet> {
               ),
               if (hasAnyUsable) ...[
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.outlineVariant),
+                Divider(height: 1, color: context.colors.outlineVariant),
                 const SizedBox(height: 12),
                 _SelectionSummary(selected: _selected),
                 const SizedBox(height: 10),
@@ -341,7 +341,7 @@ class _FormatSelectorSheetState extends State<FormatSelectorSheet> {
     final size = _sizeLabel(context, option);
     return [
       if (_bitrateLabel(option) != null) _bitrateLabel(option)!,
-      if (size != null) size,
+      ?size,
       if (codec != null && !descriptor.contains(codec)) codec,
     ];
   }
@@ -357,7 +357,7 @@ class _FormatSelectorSheetState extends State<FormatSelectorSheet> {
     return [
       if (quality.isNotEmpty && !option.label.contains(quality))
         tr(context, quality),
-      if (size != null) size,
+      ?size,
       if (option.needsMux) tr(context, 'فيديو + صوت (دمج)'),
     ];
   }
@@ -442,16 +442,16 @@ class _NoFormatsState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'لا توجد صيغ متاحة',
             style: TextStyle(
-              color: AppColors.onSurface,
+              color: context.colors.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -460,7 +460,7 @@ class _NoFormatsState extends StatelessWidget {
           Text(
             'لم يتم العثور على صيغة يمكن تنزيلها لهذا المحتوى.',
             style: TextStyle(
-              color: AppColors.onSurfaceVariant,
+              color: context.colors.onSurfaceVariant,
               fontSize: 13,
               height: 1.45,
             ),
@@ -480,9 +480,9 @@ class _SelectionSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final option = selected;
     if (option == null) {
-      return const Text(
+      return Text(
         'اختر صيغة للمتابعة.',
-        style: TextStyle(color: AppColors.onSurfaceVariant, fontSize: 12),
+        style: TextStyle(color: context.colors.onSurfaceVariant, fontSize: 12),
       );
     }
     final quality = (option.qualityLabel ?? '').trim();
@@ -494,9 +494,9 @@ class _SelectionSummary extends StatelessWidget {
     ];
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.check_circle_rounded,
-          color: AppColors.success,
+          color: context.colors.success,
           size: 16,
         ),
         const SizedBox(width: 6),
@@ -505,8 +505,8 @@ class _SelectionSummary extends StatelessWidget {
             '${tr(context, 'المحدد')}: ${parts.join(' • ')}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.onSurface,
+            style: TextStyle(
+              color: context.colors.onSurface,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -533,7 +533,7 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.primary),
+        Icon(icon, size: 18, color: context.colors.primary),
         const SizedBox(width: 6),
         Expanded(
           child: Column(
@@ -541,8 +541,8 @@ class _SectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: context.colors.primary,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -550,8 +550,8 @@ class _SectionHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 12,
                   height: 1.4,
                 ),
@@ -586,13 +586,13 @@ class _FormatOptionCard extends StatelessWidget {
     final enabled = option.isSupported && onTap != null;
     final isAudio = option.mediaKind == MediaTrackKind.audio;
     final borderColor = selected
-        ? AppColors.primary
-        : AppColors.outlineVariant.withValues(alpha: 0.7);
+        ? context.colors.primary
+        : context.colors.outlineVariant.withValues(alpha: 0.7);
 
     return Material(
       color: selected
-          ? AppColors.primaryContainer.withValues(alpha: 0.14)
-          : AppColors.surfaceContainer,
+          ? context.colors.primaryContainer.withValues(alpha: 0.14)
+          : context.colors.surfaceContainer,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -613,14 +613,18 @@ class _FormatOptionCard extends StatelessWidget {
                     height: 36,
                     decoration: BoxDecoration(
                       color: selected
-                          ? AppColors.primaryContainer.withValues(alpha: 0.3)
-                          : AppColors.surfaceContainerHighest,
+                          ? context.colors.primaryContainer.withValues(
+                              alpha: 0.3,
+                            )
+                          : context.colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Icon(
                       isAudio ? Icons.audiotrack_rounded : Icons.movie_rounded,
                       size: 20,
-                      color: enabled ? AppColors.primary : AppColors.outline,
+                      color: enabled
+                          ? context.colors.primary
+                          : context.colors.outline,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -631,8 +635,8 @@ class _FormatOptionCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: enabled
-                            ? AppColors.onSurface
-                            : AppColors.onSurfaceVariant,
+                            ? context.colors.onSurface
+                            : context.colors.onSurfaceVariant,
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
@@ -644,8 +648,8 @@ class _FormatOptionCard extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked_rounded,
                     color: selected
-                        ? AppColors.primary
-                        : AppColors.onSurfaceVariant,
+                        ? context.colors.primary
+                        : context.colors.onSurfaceVariant,
                     size: 22,
                   ),
                 ],
@@ -669,8 +673,8 @@ class _FormatOptionCard extends StatelessWidget {
                 descriptor,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 13,
                   height: 1.35,
                 ),
@@ -679,7 +683,7 @@ class _FormatOptionCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   option.unavailableReason!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 11),
+                  style: TextStyle(color: context.colors.error, fontSize: 11),
                 ),
               ],
             ],
@@ -701,21 +705,21 @@ class _MetaPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerHighest,
+        color: context.colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: AppColors.onSurfaceVariant),
+            Icon(icon, size: 12, color: context.colors.onSurfaceVariant),
             const SizedBox(width: 4),
           ],
           Flexible(
             child: Text(
               text,
-              style: const TextStyle(
-                color: AppColors.onSurfaceVariant,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -740,12 +744,12 @@ class _MoreFormatsSection extends StatelessWidget {
       child: ExpansionTile(
         tilePadding: EdgeInsets.zero,
         childrenPadding: EdgeInsets.zero,
-        iconColor: AppColors.primary,
-        collapsedIconColor: AppColors.onSurfaceVariant,
+        iconColor: context.colors.primary,
+        collapsedIconColor: context.colors.onSurfaceVariant,
         title: Text(
           tr(context, 'المزيد من الصيغ (${options.length})'),
-          style: const TextStyle(
-            color: AppColors.onSurface,
+          style: TextStyle(
+            color: context.colors.onSurface,
             fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
@@ -786,15 +790,17 @@ class _MoreFormatRow extends StatelessWidget {
       leading: Icon(
         isAudio ? Icons.audiotrack_rounded : Icons.movie_rounded,
         size: 18,
-        color: option.isSupported ? AppColors.primary : AppColors.outline,
+        color: option.isSupported
+            ? context.colors.primary
+            : context.colors.outline,
       ),
       title: Text(
         tr(context, option.label),
-        style: const TextStyle(color: AppColors.onSurface, fontSize: 13),
+        style: TextStyle(color: context.colors.onSurface, fontSize: 13),
       ),
       subtitle: Text(
         meta,
-        style: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 11),
+        style: TextStyle(color: context.colors.onSurfaceVariant, fontSize: 11),
       ),
     );
   }

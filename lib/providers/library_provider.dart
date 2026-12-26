@@ -1,14 +1,41 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../core/services/library_organization_store.dart';
+import '../core/services/library_path_utils.dart';
 import '../core/services/media_storage_service.dart';
 import '../core/services/music_scanner_service.dart';
 import '../core/services/storage_service.dart';
 import '../data/models/models.dart';
 
 typedef TrackFileDeleter = Future<bool> Function(String uriOrPath);
+typedef DirectoryPicker = Future<String?> Function();
+
+Future<String?> _pickDirectoryWithFilePicker() async {
+  try {
+    // `pickDirectory` returns a Storage Access Framework `content://` tree URI
+    // on Android and a `file://` URI elsewhere; `normalizeMediaPath` turns both
+    // into a comparable filesystem path.
+    final uri = await FilePicker.pickDirectory();
+    return uri?.toString();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// A group of library entries that point to the same audio file/content.
+class DuplicateGroup {
+  final List<Track> tracks;
+
+  const DuplicateGroup(this.tracks);
+
+  int get count => tracks.length;
+
+  String get key => (tracks.map((t) => t.id).toList()..sort()).join('-');
+}
 
 /// Outcome of adding an imported file to the Voxa library.
 enum LibraryIndexOutcome {
@@ -23,9 +50,15 @@ class LibraryProvider extends ChangeNotifier {
   final MusicScannerService _scanner;
   final StorageService _storage;
   final TrackFileDeleter _deleteFile;
+  final DirectoryPicker _pickDirectory;
 
-  LibraryProvider(this._scanner, this._storage, {TrackFileDeleter? deleteFile})
-    : _deleteFile = deleteFile ?? AndroidMediaStorage.deleteTrackLocation;
+  LibraryProvider(
+    this._scanner,
+    this._storage, {
+    TrackFileDeleter? deleteFile,
+    DirectoryPicker? pickDirectory,
+  }) : _deleteFile = deleteFile ?? AndroidMediaStorage.deleteTrackLocation,
+       _pickDirectory = pickDirectory ?? _pickDirectoryWithFilePicker;
 
   List<Track> tracks = [];
   bool loading = false;
@@ -35,11 +68,27 @@ class LibraryProvider extends ChangeNotifier {
   DateTime? lastScan;
 
   Future<void>? _refreshInFlight;
+  Future<void>? _organizationLoad;
   Map<int, Track>? _idIndex;
   List<String>? _artistsCache;
   List<String>? _albumsCache;
   List<Track> _importedTracks = [];
   bool _importedDirty = false;
+
+  /// Optional hook invoked when missing imported tracks are pruned during
+  /// initialization so favorites and playlists can remove stale track IDs.
+  void Function(List<int> trackIds)? onTracksPruned;
+
+  Set<String> _includedFolders = <String>{};
+  Set<String> _excludedFolders = <String>{};
+  Set<String> _suppressedDuplicateKeys = <String>{};
+  List<DuplicateGroup>? _duplicateGroupsCache;
+
+  Set<String> get includedFolders => Set.unmodifiable(_includedFolders);
+  Set<String> get excludedFolders => Set.unmodifiable(_excludedFolders);
+
+  List<DuplicateGroup> get duplicateGroups =>
+      _duplicateGroupsCache ??= _findDuplicateGroups(tracks);
 
   static const Set<String> _genericTitles = {
     '',
@@ -71,9 +120,39 @@ class LibraryProvider extends ChangeNotifier {
     _idIndex = null;
     _artistsCache = null;
     _albumsCache = null;
+    _duplicateGroupsCache = null;
   }
 
+  Future<void> _ensureOrganizationLoaded() =>
+      _organizationLoad ??= _loadOrganizationState();
+
+  Future<void> _loadOrganizationState() async {
+    try {
+      final rules = await LibraryOrganizationStore.loadFolderRules();
+      final suppressed =
+          await LibraryOrganizationStore.loadSuppressedDuplicates();
+      _includedFolders = rules.included
+          .map(normalizeMediaPath)
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      _excludedFolders = rules.excluded
+          .map(normalizeMediaPath)
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      _suppressedDuplicateKeys = suppressed.toSet();
+    } catch (_) {
+      // Corrupt or unavailable rules must never block the library.
+    }
+  }
+
+  Future<void> _persistFolderRules() =>
+      LibraryOrganizationStore.saveFolderRules(
+        included: _includedFolders,
+        excluded: _excludedFolders,
+      );
+
   Future<void> init() async {
+    await _ensureOrganizationLoaded();
     // Keep files imported from YouTube alongside the MediaStore scan; they live
     // in app-private or MediaStore storage and may not be in the local index.
     final storedImported = _storage.getImportedTracks();
@@ -89,6 +168,7 @@ class LibraryProvider extends ChangeNotifier {
     _importedTracks = kept;
     if (pruned.isNotEmpty) {
       await _storage.saveImportedTracks(_importedTracks);
+      onTracksPruned?.call(pruned.map((t) => t.id).toList(growable: false));
     }
     // The cached index is decoded on a background isolate, so the first frame
     // renders immediately while the library is being restored.
@@ -99,7 +179,7 @@ class LibraryProvider extends ChangeNotifier {
           .toList();
       await _storage.saveCachedTracks(cached);
     }
-    final merged = _mergeImported(cached);
+    final merged = _applyOrganizationVisibility(_mergeImported(cached));
     _setTracks(merged);
     if (_importedDirty) {
       await _persistImportedIfDirty();
@@ -253,6 +333,13 @@ class LibraryProvider extends ChangeNotifier {
               ? scannedFilePath
               : (_pathFromLocation(primary.uri) ??
                     _pathFromLocation(scanned.uri)));
+    final primaryFolder = (primary.folderPath ?? '').trim();
+    final scannedFolder = (scanned.folderPath ?? '').trim();
+    final folderPath = primaryFolder.isNotEmpty
+        ? normalizeMediaPath(primaryFolder)
+        : (scannedFolder.isNotEmpty
+              ? normalizeMediaPath(scannedFolder)
+              : (folderPathFromLocation(filePath) ?? ''));
     final duration = primary.duration.inMilliseconds > 0
         ? primary.duration
         : scanned.duration;
@@ -271,10 +358,38 @@ class LibraryProvider extends ChangeNotifier {
       dateAdded: primary.dateAdded ?? scanned.dateAdded,
       mediaStoreUri: mediaStoreUri,
       filePath: filePath,
+      folderPath: folderPath.isEmpty ? null : folderPath,
       fileSizeBytes: fileSize,
       videoId: primary.videoId ?? scanned.videoId,
       formatLabel: primary.formatLabel ?? scanned.formatLabel,
       mediaType: primary.mediaType,
+    );
+  }
+
+  /// Merges metadata from [other] into [keeper] while preserving the keeper's
+  /// physical location so delegated playlists/recents keep pointing at it.
+  static Track _mergeDuplicateKeepLocation(Track keeper, Track other) {
+    return Track(
+      id: keeper.id,
+      title: _chooseTitle(keeper.title, other.title),
+      artist: _chooseArtist(keeper.artist, other.artist),
+      album: _chooseAlbum(keeper.album, other.album),
+      albumArt: keeper.albumArt ?? other.albumArt,
+      uri: keeper.uri,
+      duration: keeper.duration.inMilliseconds > 0
+          ? keeper.duration
+          : other.duration,
+      genre: (keeper.genre ?? '').trim().isNotEmpty
+          ? keeper.genre
+          : other.genre,
+      dateAdded: keeper.dateAdded ?? other.dateAdded,
+      mediaStoreUri: keeper.mediaStoreUri,
+      filePath: keeper.filePath,
+      folderPath: keeper.folderPath ?? other.folderPath,
+      fileSizeBytes: keeper.fileSizeBytes ?? other.fileSizeBytes,
+      videoId: keeper.videoId ?? other.videoId,
+      formatLabel: keeper.formatLabel ?? other.formatLabel,
+      mediaType: keeper.mediaType,
     );
   }
 
@@ -290,6 +405,7 @@ class LibraryProvider extends ChangeNotifier {
       a.dateAdded == b.dateAdded &&
       a.mediaStoreUri == b.mediaStoreUri &&
       a.filePath == b.filePath &&
+      a.folderPath == b.folderPath &&
       a.fileSizeBytes == b.fileSizeBytes &&
       a.videoId == b.videoId &&
       a.formatLabel == b.formatLabel &&
@@ -422,6 +538,9 @@ class LibraryProvider extends ChangeNotifier {
         _pathFromLocation(rawLocation) ??
         _pathFromLocation(resolvedMediaUri ?? '');
     final resolvedUri = resolvedMediaUri ?? uriFromLocation;
+    final resolvedFolderPath =
+        folderPathFromLocation(resolvedFilePath) ??
+        folderPathFromLocation(resolvedUri);
     final cleanedTitle = title.trim().isEmpty ? 'ملف صوتي' : title.trim();
     final cleanedArtist = (artist ?? '').trim().isEmpty
         ? 'فنان غير معروف'
@@ -438,6 +557,7 @@ class LibraryProvider extends ChangeNotifier {
       duration: duration,
       mediaStoreUri: resolvedMediaUri,
       filePath: resolvedFilePath,
+      folderPath: resolvedFolderPath,
       fileSizeBytes: fileSizeBytes,
       videoId: videoId,
       formatLabel: formatLabel,
@@ -476,6 +596,7 @@ class LibraryProvider extends ChangeNotifier {
       dateAdded: DateTime.now().millisecondsSinceEpoch,
       mediaStoreUri: resolvedMediaUri,
       filePath: resolvedFilePath,
+      folderPath: resolvedFolderPath,
       fileSizeBytes: fileSizeBytes,
       videoId: videoId,
       formatLabel: formatLabel,
@@ -680,6 +801,7 @@ class LibraryProvider extends ChangeNotifier {
   }
 
   Future<void> _doRefresh({bool silent = false}) async {
+    await _ensureOrganizationLoaded();
     if (!silent) loading = true;
     error = null;
     permissionDenied = false;
@@ -698,7 +820,7 @@ class LibraryProvider extends ChangeNotifier {
         return;
       }
       final scanned = await _scanner.scan();
-      final merged = _mergeImported(scanned);
+      final merged = _applyOrganizationVisibility(_mergeImported(scanned));
       _setTracks(merged);
       if (_importedDirty) {
         await _persistImportedIfDirty();
@@ -711,6 +833,291 @@ class LibraryProvider extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
+  }
+
+  bool _isImportedTrack(Track track) =>
+      _importedTracks.any((imp) => _isSameTrack(track, imp));
+
+  bool _isExcludedByFolder(String? folderPath) {
+    if (folderPath == null || folderPath.isEmpty) return false;
+    for (final excluded in _excludedFolders) {
+      if (isPathInsideFolder(folderPath, excluded)) return true;
+    }
+    return false;
+  }
+
+  bool _isIncludedByFolder(String? folderPath) {
+    if (_includedFolders.isEmpty) return true;
+    if (folderPath == null || folderPath.isEmpty) return false;
+    for (final included in _includedFolders) {
+      if (isPathInsideFolder(folderPath, included)) return true;
+    }
+    return false;
+  }
+
+  List<Track> _applyOrganizationVisibility(List<Track> input) {
+    if (_includedFolders.isEmpty &&
+        _excludedFolders.isEmpty &&
+        _suppressedDuplicateKeys.isEmpty) {
+      return input;
+    }
+    final filtered = <Track>[];
+    for (final track in input) {
+      if (_suppressedDuplicateKeys.contains(_trackIdentityKey(track))) {
+        continue;
+      }
+      final folder = realFolderPathForTrack(track);
+      if (_isExcludedByFolder(folder)) continue;
+      if (_includedFolders.isNotEmpty &&
+          !_isImportedTrack(track) &&
+          !_isIncludedByFolder(folder)) {
+        continue;
+      }
+      filtered.add(track);
+    }
+    return filtered;
+  }
+
+  /// Adds (or removes) a real folder from the scan scope and rescans.
+  Future<void> addIncludedFolder(String folder) async {
+    final path = normalizeMediaPath(folder);
+    if (path.isEmpty) return;
+    final added = _includedFolders.add(path);
+    final removedFromExcluded = _excludedFolders.remove(path);
+    if (!added && !removedFromExcluded) return;
+    notifyListeners();
+    await _persistFolderRules();
+    await _rescanAfterOrganizationChange();
+  }
+
+  Future<void> removeIncludedFolder(String folder) async {
+    final path = normalizeMediaPath(folder);
+    if (path.isEmpty || !_includedFolders.remove(path)) return;
+    notifyListeners();
+    await _persistFolderRules();
+    await _rescanAfterOrganizationChange();
+  }
+
+  Future<void> clearIncludedFolders() async {
+    if (_includedFolders.isEmpty) return;
+    _includedFolders.clear();
+    notifyListeners();
+    await _persistFolderRules();
+    await _rescanAfterOrganizationChange();
+  }
+
+  /// Restricts scanning to a single folder (plus imported tracks).
+  Future<void> setIncludedFolderOnly(String folder) async {
+    final path = normalizeMediaPath(folder);
+    if (path.isEmpty) return;
+    final unchanged =
+        _includedFolders.length == 1 && _includedFolders.contains(path);
+    final removedFromExcluded = _excludedFolders.remove(path);
+    if (unchanged && !removedFromExcluded) return;
+    _includedFolders = {path};
+    notifyListeners();
+    await _persistFolderRules();
+    await _rescanAfterOrganizationChange();
+  }
+
+  /// Adds a real folder to the excluded list; its tracks (and subfolders) are
+  /// hidden from the library after the rescan.
+  Future<void> addExcludedFolder(String folder) async {
+    final path = normalizeMediaPath(folder);
+    if (path.isEmpty) return;
+    final added = _excludedFolders.add(path);
+    final removedFromIncluded = _includedFolders.remove(path);
+    if (!added && !removedFromIncluded) return;
+    notifyListeners();
+    await _persistFolderRules();
+    await _rescanAfterOrganizationChange();
+  }
+
+  Future<void> removeExcludedFolder(String folder) async {
+    final path = normalizeMediaPath(folder);
+    if (path.isEmpty || !_excludedFolders.remove(path)) return;
+    notifyListeners();
+    await _persistFolderRules();
+    await _rescanAfterOrganizationChange();
+  }
+
+  /// Opens the system folder picker and adds the picked folder to either the
+  /// included (scan scope) or excluded list. Returns the normalized path, or
+  /// `null` when the user cancelled or the picker failed.
+  Future<String?> pickAndAddFolder({required bool excluded}) async {
+    final picked = await _pickDirectory();
+    if (picked == null) return null;
+    final path = normalizeMediaPath(picked);
+    if (path.isEmpty) return null;
+    final changed = excluded
+        ? _excludedFolders.add(path)
+        : _includedFolders.add(path);
+    if (excluded) {
+      _includedFolders.remove(path);
+    } else {
+      _excludedFolders.remove(path);
+    }
+    if (!changed) return path;
+    notifyListeners();
+    await _persistFolderRules();
+    await _rescanAfterOrganizationChange();
+    return path;
+  }
+
+  Future<void> _rescanAfterOrganizationChange() async {
+    final inFlight = _refreshInFlight;
+    if (inFlight != null) {
+      try {
+        await inFlight;
+      } catch (_) {}
+    }
+    await _refresh();
+  }
+
+  static List<DuplicateGroup> _findDuplicateGroups(List<Track> input) {
+    if (input.length < 2) return const [];
+    final parent = List<int>.generate(input.length, (i) => i);
+    int find(int x) {
+      while (parent[x] != x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
+      }
+      return x;
+    }
+
+    void union(int a, int b) {
+      final ra = find(a);
+      final rb = find(b);
+      if (ra != rb) parent[rb] = ra;
+    }
+
+    final byIdentity = <String, int>{};
+    final byPath = <String, int>{};
+    final byTitle = <String, List<int>>{};
+    for (var i = 0; i < input.length; i++) {
+      final track = input[i];
+      final identity = _trackIdentityKey(track);
+      final existingIdentity = byIdentity[identity];
+      if (existingIdentity != null) {
+        union(existingIdentity, i);
+      } else {
+        byIdentity[identity] = i;
+      }
+      final path = _canonicalPathOfTrack(track);
+      if (path != null && path.isNotEmpty) {
+        final existingPath = byPath[path];
+        if (existingPath != null) {
+          union(existingPath, i);
+        } else {
+          byPath[path] = i;
+        }
+      }
+      final title = _normalizeTitle(track.title);
+      if (title.isNotEmpty) {
+        byTitle.putIfAbsent(title, () => []).add(i);
+      }
+    }
+    for (final indices in byTitle.values) {
+      if (indices.length < 2) continue;
+      for (var i = 0; i < indices.length; i++) {
+        for (var j = i + 1; j < indices.length; j++) {
+          if (_isSameTrack(input[indices[i]], input[indices[j]])) {
+            union(indices[i], indices[j]);
+          }
+        }
+      }
+    }
+    final grouped = <int, List<Track>>{};
+    for (var i = 0; i < input.length; i++) {
+      grouped.putIfAbsent(find(i), () => []).add(input[i]);
+    }
+    final groups = <DuplicateGroup>[
+      for (final group in grouped.values)
+        if (group.length > 1) DuplicateGroup(List.unmodifiable(group)),
+    ];
+    groups.sort((a, b) {
+      final byName = a.tracks.first.titleOrUnknown.compareTo(
+        b.tracks.first.titleOrUnknown,
+      );
+      if (byName != 0) return byName;
+      return a.tracks.first.id.compareTo(b.tracks.first.id);
+    });
+    return groups;
+  }
+
+  /// Collapses a duplicate group into [keep] (or the first entry), keeping the
+  /// file on disk and remembering the merged-away entries so later scans do
+  /// not bring them back.
+  Future<Track?> mergeDuplicateGroup(
+    DuplicateGroup group, {
+    Track? keep,
+  }) async {
+    if (group.tracks.length < 2) return null;
+    final groupIds = {for (final t in group.tracks) t.id};
+    final present = tracks.where((t) => groupIds.contains(t.id)).toList();
+    if (present.length < 2) return null;
+    final keeper = keep != null && present.any((t) => t.id == keep.id)
+        ? present.firstWhere((t) => t.id == keep.id)
+        : present.first;
+    final removed = present.where((t) => t.id != keeper.id).toList();
+    final suppressedDuplicateKeys = <String>{};
+    var merged = keeper;
+    for (final other in removed) {
+      merged = _mergeDuplicateKeepLocation(merged, other);
+      // Only suppress the removed physical copy. Two entries can share the
+      // same identity when the scanner reports one file twice; suppressing a
+      // shared identity would also hide the keeper on the next scan.
+      final otherKey = _trackIdentityKey(other);
+      if (otherKey != _trackIdentityKey(keeper)) {
+        suppressedDuplicateKeys.add(otherKey);
+      }
+    }
+    _suppressedDuplicateKeys.addAll(suppressedDuplicateKeys);
+    final removedIds = {for (final t in removed) t.id};
+    final removedIdentities = removed.map(_trackIdentityKey).toSet();
+    _setTracks([
+      for (final track in tracks)
+        if (track.id == keeper.id)
+          merged
+        else if (!removedIds.contains(track.id))
+          track,
+    ]);
+    final nextImported = <Track>[];
+    var keeperWritten = false;
+    for (final imp in _importedTracks) {
+      if (imp.id == keeper.id || _isSameTrack(imp, keeper)) {
+        if (!keeperWritten) {
+          nextImported.add(merged);
+          keeperWritten = true;
+        }
+        continue;
+      }
+      if (removedIds.contains(imp.id) ||
+          removedIdentities.contains(_trackIdentityKey(imp))) {
+        continue;
+      }
+      nextImported.add(imp);
+    }
+    _importedTracks = nextImported;
+    _importedDirty = false;
+    notifyListeners();
+    await LibraryOrganizationStore.saveSuppressedDuplicates(
+      _suppressedDuplicateKeys,
+    );
+    await _storage.saveImportedTracks(_importedTracks);
+    await _storage.saveCachedTracks(tracks);
+    return merged;
+  }
+
+  Future<int> mergeAllDuplicateGroups() async {
+    var mergedGroups = 0;
+    while (duplicateGroups.isNotEmpty) {
+      final group = duplicateGroups.first;
+      final merged = await mergeDuplicateGroup(group, keep: group.tracks.first);
+      if (merged == null) break;
+      mergedGroups++;
+    }
+    return mergedGroups;
   }
 
   Map<int, Track> get _idMap => _idIndex ??= {for (final t in tracks) t.id: t};
@@ -745,31 +1152,18 @@ class LibraryProvider extends ChangeNotifier {
   List<String> get folders {
     final s = <String>{};
     for (final t in tracks) {
-      final uri = t.uri;
-      // content uri doesn't expose folder; fallback to album/unknown grouping.
-      // For real file paths we could parse; keep simple: use album as "folder-like" group not ideal.
-      // We'll extract last path segment if it's a file path.
-      if (uri.startsWith('/')) {
-        final parts = uri.split('/');
-        if (parts.length > 1) {
-          s.add(parts[parts.length - 2]);
-          continue;
-        }
-      }
-      s.add(t.albumOrUnknown);
+      final real = realFolderPathForTrack(t);
+      if (real != null && real.isNotEmpty) s.add(real);
     }
     final list = s.toList()..sort();
     return list;
   }
 
   List<Track> tracksForFolder(String folder) {
-    return tracks.where((t) {
-      final uri = t.uri;
-      if (uri.startsWith('/')) {
-        final parts = uri.split('/');
-        if (parts.length > 1) return parts[parts.length - 2] == folder;
-      }
-      return t.albumOrUnknown == folder;
-    }).toList();
+    final normalized = normalizeMediaPath(folder);
+    if (normalized.isEmpty) return const [];
+    return tracks
+        .where((t) => realFolderPathForTrack(t) == normalized)
+        .toList();
   }
 }

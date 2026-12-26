@@ -191,6 +191,25 @@ class AndroidMediaStorage implements MediaStorage {
     'com.example.melo/media_tools',
   );
   static int _saveTokenSequence = 0;
+  static final Map<String, void Function(double)> _saveProgressHandlers = {};
+  static bool _saveProgressHandlerInstalled = false;
+  static final Set<String> _reservedFileNames = <String>{};
+
+  static void _installSaveProgressHandler() {
+    if (_saveProgressHandlerInstalled) return;
+    _saveProgressHandlerInstalled = true;
+    _mediaToolsChannel.setMethodCallHandler((call) async {
+      if (call.method != 'mediaStoreSaveProgress') return;
+      final args = call.arguments;
+      if (args is! Map) return;
+      final token = args['token']?.toString();
+      final callback = token == null ? null : _saveProgressHandlers[token];
+      final value = (args['progress'] as num?)?.toDouble();
+      if (callback != null && value != null) {
+        callback(value.clamp(0.0, 1.0).toDouble());
+      }
+    });
+  }
 
   bool _mediaStoreInitialized = false;
 
@@ -266,22 +285,25 @@ class AndroidMediaStorage implements MediaStorage {
         .listSync()
         .whereType<File>()
         .map((f) => _fileName(f.path))
-        .toSet();
+        .toSet()
+      ..addAll(_reservedFileNames);
     final uniqueName = _deduplicateName(targetFileName, existing);
+    _reservedFileNames.add(uniqueName);
     final privatePath = '${dir.path}${Platform.pathSeparator}$uniqueName';
 
-    String workingPath = tempFilePath;
-    if (tempFilePath != privatePath) {
-      // Prefer the atomic same-volume rename. If temp lives on another volume,
-      // fall back to the 1 MB buffered copy (only reporting progress here when
-      // this private copy is the final destination, not an intermediate step).
-      final move = await moveOrCopyFile(
-        source: tempFile,
-        target: File(privatePath),
-        onSaveProgress: saveToShared ? null : onSaveProgress,
-      );
-      workingPath = move.file.path;
-    }
+    try {
+      String workingPath = tempFilePath;
+      if (tempFilePath != privatePath) {
+        // Prefer the atomic same-volume rename. If temp lives on another volume,
+        // fall back to the 1 MB buffered copy (only reporting progress here when
+        // this private copy is the final destination, not an intermediate step).
+        final move = await moveOrCopyFile(
+          source: tempFile,
+          target: File(privatePath),
+          onSaveProgress: saveToShared ? null : onSaveProgress,
+        );
+        workingPath = move.file.path;
+      }
 
     if (saveToShared && Platform.isAndroid) {
       // Fast native MediaStore path: IS_PENDING=1 insert, optional rename,
@@ -294,33 +316,27 @@ class AndroidMediaStorage implements MediaStorage {
       );
       if (fast != null) {
         final readable = await verifyReadable(fast.uri);
-        if (!readable) {
-          ImportLogger.logError(
-            stage: 'saving',
-            operation: 'verify_mediastore_uri',
-            error: 'Fast MediaStore save returned URI that failed check',
-          );
+        if (readable) {
           await _deleteWorkingCopy(workingPath);
-          throw ImportException(
-            ImportFailure(
-              code: ImportErrorCode.mediaStoreFailed,
-              stage: 'saving',
-              userMessage: 'تعذر التحقق من صلاحية الملف بعد حفظه في مجلد Voxa.',
-              debugMessage:
-                  'MediaStore URI failed readability check: ${fast.uri}',
-              originalExceptionType: 'FileSystemException',
-              isRetryable: true,
-            ),
+          onSaveProgress?.call(1.0);
+          return SavedMediaFile(
+            filePath: fast.location,
+            storageLocation: ImportStorageLocation.shared,
+            mediaStoreUri: fast.uri,
+            fileSizeBytes: fast.size > 0 ? fast.size : size,
           );
         }
-        await _deleteWorkingCopy(workingPath);
-        onSaveProgress?.call(1.0);
-        return SavedMediaFile(
-          filePath: fast.location,
-          storageLocation: ImportStorageLocation.shared,
-          mediaStoreUri: fast.uri,
-          fileSizeBytes: fast.size > 0 ? fast.size : size,
+        ImportLogger.logError(
+          stage: 'saving',
+          operation: 'verify_mediastore_uri',
+          error:
+              'Fast MediaStore save returned unreadable URI; cleaning up and trying fallback',
         );
+        // Best-effort cleanup of the unreadable MediaStore row before falling
+        // back to the legacy media_store_plus publisher with workingPath intact.
+        try {
+          await deleteAudioFile(fast.uri);
+        } catch (_) {}
       }
 
       // Fallback for API < 29 or native failures (existing media_store_plus path).
@@ -336,6 +352,9 @@ class AndroidMediaStorage implements MediaStorage {
             operation: 'verify_mediastore_uri',
             error: 'MediaStore returned URI that failed readability check',
           );
+          try {
+            await deleteAudioFile(published.uri);
+          } catch (_) {}
           throw ImportException(
             ImportFailure(
               code: ImportErrorCode.mediaStoreFailed,
@@ -378,12 +397,15 @@ class AndroidMediaStorage implements MediaStorage {
       );
     }
 
-    onSaveProgress?.call(1.0);
-    return SavedMediaFile(
-      filePath: workingPath,
-      storageLocation: ImportStorageLocation.private,
-      fileSizeBytes: await verifiedPrivate.length(),
-    );
+      onSaveProgress?.call(1.0);
+      return SavedMediaFile(
+        filePath: workingPath,
+        storageLocation: ImportStorageLocation.private,
+        fileSizeBytes: await verifiedPrivate.length(),
+      );
+    } finally {
+      _reservedFileNames.remove(uniqueName);
+    }
   }
 
   Future<void> _deleteWorkingCopy(String path) async {
@@ -411,17 +433,10 @@ class AndroidMediaStorage implements MediaStorage {
     if (!Platform.isAndroid) return null;
     final token =
         'melo_save_${DateTime.now().microsecondsSinceEpoch}_${_saveTokenSequence++}';
-    Future<void> handleNativeCall(MethodCall call) async {
-      if (call.method != 'mediaStoreSaveProgress') return;
-      final args = call.arguments;
-      if (args is! Map || args['token'] != token) return;
-      final value = (args['progress'] as num?)?.toDouble();
-      if (value != null) {
-        onProgress?.call(value.clamp(0.0, 1.0).toDouble());
-      }
+    _installSaveProgressHandler();
+    if (onProgress != null) {
+      _saveProgressHandlers[token] = onProgress;
     }
-
-    _mediaToolsChannel.setMethodCallHandler(handleNativeCall);
     try {
       final raw = await _mediaToolsChannel.invokeMethod<Object?>(
         'saveCompletedAudioToMediaStore',
@@ -469,7 +484,7 @@ class AndroidMediaStorage implements MediaStorage {
       );
       return null;
     } finally {
-      _mediaToolsChannel.setMethodCallHandler(null);
+      _saveProgressHandlers.remove(token);
     }
   }
 

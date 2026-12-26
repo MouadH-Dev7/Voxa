@@ -1,6 +1,9 @@
 package com.example.melo
 
 import android.content.Context
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -219,7 +222,33 @@ internal object YtDlpResolver {
                 )
             }
             ensureInitialized(context)
-            synchronized(updateLock) {
+            val appContext = context.applicationContext
+            val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val wakeLock = powerManager?.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "voxa:ytdlp_download_wakelock"
+            )?.apply { setReferenceCounted(false) }
+            val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            @Suppress("DEPRECATION")
+            val wifiMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+            val wifiLock = wifiManager?.createWifiLock(
+                wifiMode,
+                "voxa:ytdlp_download_wifilock"
+            )?.apply { setReferenceCounted(false) }
+            try {
+                wakeLock?.acquire(2L * 60L * 60L * 1000L) // 2h safety cap
+            } catch (_: Exception) {
+            }
+            try {
+                wifiLock?.acquire()
+            } catch (_: Exception) {
+            }
+            try {
+                synchronized(updateLock) {
                 FFmpeg.getInstance().init(context.applicationContext)
                 val height = maxHeight.coerceIn(144, 4320)
                 val primarySelector = formatSelector.takeIf { it.isNotBlank() }
@@ -313,12 +342,34 @@ internal object YtDlpResolver {
                             "DIAG selector_branch_failed branch=$branch " +
                                 "stage=${attempt.stage} next=${branches[index + 1]}"
                         )
+                        // Clear partial outputs from the previous selector branch
+                        // so the next branch starts cleanly with --continue.
+                        val parent = File(outputBasePath).parentFile
+                        val prefix = File(outputBasePath).name
+                        parent?.listFiles()?.forEach { file ->
+                            if (file.name == "$prefix.mp4" || file.name.startsWith("$prefix.")) {
+                                try {
+                                    file.delete()
+                                } catch (_: Exception) {
+                                }
+                            }
+                        }
                     }
                 }
                 lastAttempt?.payload ?: mapOf(
                     "success" to false,
                     "errorCode" to "ytdlp_no_attempt"
                 )
+            }
+            } finally {
+                try {
+                    if (wifiLock?.isHeld == true) wifiLock.release()
+                } catch (_: Exception) {
+                }
+                try {
+                    if (wakeLock?.isHeld == true) wakeLock.release()
+                } catch (_: Exception) {
+                }
             }
         } catch (error: Exception) {
             val stage = classifyFailureStage(error.message.orEmpty())
@@ -357,7 +408,15 @@ internal object YtDlpResolver {
         val request = YoutubeDLRequest(url).apply {
             addOption("--no-playlist")
             addOption("--no-mtime")
-            addOption("--force-overwrites")
+            addOption("--continue")
+            addOption("--concurrent-fragments", "8")
+            addOption("--http-chunk-size", "2M")
+            addOption("--retries", "15")
+            addOption("--fragment-retries", "15")
+            addOption("--file-access-retries", "10")
+            addOption("--socket-timeout", "30")
+            addOption("--retry-sleep", "http:exp=1:10")
+            addOption("--retry-sleep", "fragment:exp=1:10")
             addOption("--merge-output-format", "mp4")
             addOption("--cache-dir", File(context.filesDir, "ytdlp-cache").absolutePath)
             if (VERBOSE_LOGS) addOption("-v")
@@ -881,6 +940,7 @@ internal object YtDlpResolver {
         if (!updateScheduled.compareAndSet(false, true)) return
 
         Thread({
+            var ranUpdateAttempt = false
             try {
                 if (downloadActive.get() || resolveActive.get()) return@Thread
                 // Never update right after an extraction: the user may start a
@@ -890,6 +950,7 @@ internal object YtDlpResolver {
                 }
                 synchronized(updateLock) {
                     if (downloadActive.get() || resolveActive.get()) return@synchronized
+                    ranUpdateAttempt = true
                     val status = YoutubeDL.getInstance().updateYoutubeDL(
                         appContext,
                         YoutubeDL.UpdateChannel.STABLE
@@ -901,7 +962,10 @@ internal object YtDlpResolver {
                 // A failed update leaves the bundled/current engine usable.
                 Log.w(TAG, "YT_DLP: updater failed (${error.javaClass.simpleName})")
             } finally {
-                if (!downloadActive.get()) {
+                // Only record the weekly check timestamp when an actual update
+                // attempt ran; skipping during an active session must not
+                // suppress updates for 7 days.
+                if (ranUpdateAttempt) {
                     prefs.edit().putLong(LAST_UPDATE_CHECK, System.currentTimeMillis()).apply()
                 }
                 updateScheduled.set(false)

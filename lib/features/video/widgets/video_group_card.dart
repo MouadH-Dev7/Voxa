@@ -59,8 +59,8 @@ class VideoGroupCard extends StatelessWidget {
       label: semanticLabel,
       child: Material(
         color: hasSelected
-            ? AppColors.primaryContainer.withValues(alpha: 0.20)
-            : AppColors.surfaceContainer,
+            ? context.colors.primaryContainer.withValues(alpha: 0.20)
+            : context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -72,8 +72,8 @@ class VideoGroupCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: hasSelected
-                    ? AppColors.primary
-                    : AppColors.outlineVariant.withValues(alpha: 0.45),
+                    ? context.colors.primary
+                    : context.colors.outlineVariant.withValues(alpha: 0.45),
                 width: hasSelected ? 1.5 : 1,
               ),
             ),
@@ -87,10 +87,10 @@ class VideoGroupCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.folder_copy_rounded,
                             size: 14,
-                            color: AppColors.primary,
+                            color: context.colors.primary,
                           ),
                           const SizedBox(width: 5),
                           Expanded(
@@ -99,8 +99,8 @@ class VideoGroupCard extends StatelessWidget {
                               autoDirection: true,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.onSurface,
+                              style: TextStyle(
+                                color: context.colors.onSurface,
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w500,
                                 height: 1.25,
@@ -114,8 +114,8 @@ class VideoGroupCard extends StatelessWidget {
                         meta,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.onSurfaceVariant,
+                        style: TextStyle(
+                          color: context.colors.onSurfaceVariant,
                           fontSize: 13,
                         ),
                       ),
@@ -130,8 +130,8 @@ class VideoGroupCard extends StatelessWidget {
                                   value: progress,
                                   minHeight: 4,
                                   backgroundColor:
-                                      AppColors.surfaceContainerHighest,
-                                  color: AppColors.primary,
+                                      context.colors.surfaceContainerHighest,
+                                  color: context.colors.primary,
                                 ),
                               ),
                             ),
@@ -141,8 +141,8 @@ class VideoGroupCard extends StatelessWidget {
                                 'شاهدت $watchedCount من $totalEpisodes',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.onSurface,
+                                style: TextStyle(
+                                  color: context.colors.onSurface,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -164,8 +164,8 @@ class VideoGroupCard extends StatelessWidget {
                           ? Icons.indeterminate_check_box_rounded
                           : Icons.radio_button_unchecked_rounded,
                       color: hasSelected
-                          ? AppColors.primary
-                          : AppColors.onSurfaceVariant,
+                          ? context.colors.primary
+                          : context.colors.onSurfaceVariant,
                     ),
                   )
                 else if (onRename != null ||
@@ -173,7 +173,7 @@ class VideoGroupCard extends StatelessWidget {
                     onDelete != null)
                   PopupMenuButton<String>(
                     tooltip: tr(context, 'خيارات المجموعة'),
-                    color: AppColors.surfaceContainerHigh,
+                    color: context.colors.surfaceContainerHigh,
                     onSelected: (value) {
                       if (value == 'rename') onRename?.call();
                       if (value == 'merge') onMerge?.call();
@@ -205,7 +205,7 @@ class VideoGroupCard extends StatelessWidget {
                           ),
                         ),
                       if (onDelete != null)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -213,25 +213,25 @@ class VideoGroupCard extends StatelessWidget {
                               Icon(
                                 Icons.delete_forever_rounded,
                                 size: 18,
-                                color: AppColors.error,
+                                color: context.colors.error,
                               ),
                               SizedBox(width: 8),
                               Flexible(
                                 child: Text(
                                   'حذف المجموعة',
-                                  style: TextStyle(color: AppColors.error),
+                                  style: TextStyle(color: context.colors.error),
                                 ),
                               ),
                             ],
                           ),
                         ),
                     ],
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(4),
                       child: Icon(
                         Icons.more_vert_rounded,
                         size: 20,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                   )
@@ -240,7 +240,7 @@ class VideoGroupCard extends StatelessWidget {
                     Directionality.of(context) == TextDirection.rtl
                         ? Icons.chevron_left_rounded
                         : Icons.chevron_right_rounded,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.colors.onSurfaceVariant,
                   ),
               ],
             ),
@@ -355,10 +355,10 @@ class _GroupCover extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerHighest,
+        color: context.colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: const Icon(Icons.video_library_rounded, color: AppColors.outline),
+      child: Icon(Icons.video_library_rounded, color: context.colors.outline),
     );
   }
 }

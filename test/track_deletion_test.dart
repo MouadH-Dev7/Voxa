@@ -20,6 +20,27 @@ class _FakePlayerProvider extends ChangeNotifier implements PlayerProvider {
   final List<Track> removedTracks = [];
 
   @override
+  bool sleepAtEndOfTrack = false;
+
+  @override
+  bool sleepFadeOut = true;
+
+  @override
+  double speed = 1.0;
+
+  @override
+  Duration? abStart;
+
+  @override
+  Duration? abEnd;
+
+  @override
+  bool get abRepeatActive => abStart != null && abEnd != null;
+
+  @override
+  List<Duration> bookmarks = const [];
+
+  @override
   Future<void> removeTrackFromQueue(Track track) async {
     removedTracks.add(track);
   }

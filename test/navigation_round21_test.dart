@@ -8,8 +8,8 @@ void main() {
     expect(meloNavDestinations, hasLength(4));
     expect(meloNavDestinations.map((d) => d.label), [
       'المكتبة',
-      'الاستيراد',
       'الفيديو',
+      'الاستيراد',
       'الإعدادات',
     ]);
     expect(meloNavDestinations.any((d) => d.label == 'بحث'), isFalse);

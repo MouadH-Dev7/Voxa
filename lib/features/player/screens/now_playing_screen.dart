@@ -5,12 +5,14 @@ import 'package:provider/provider.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../../../core/widgets/track_artwork.dart';
+import '../../../core/theme/tokens.dart' hide AppColors;
+import '../../../core/widgets/artwork_hero.dart';
+import '../../../core/widgets/play_pause_icon.dart';
 import '../../../providers/player_provider.dart';
 import '../../../providers/playlists_provider.dart';
 import '../../queue/screens/queue_screen.dart';
-import '../../equalizer/screens/equalizer_screen.dart';
 import '../../sleep_timer/screens/sleep_timer_screen.dart';
+import 'listening_tools_screen.dart';
 
 /// The shell of the Now Playing screen only builds constant chrome. Every
 /// piece that depends on playback state lives in its own small widget that
@@ -22,7 +24,7 @@ class NowPlayingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -30,20 +32,20 @@ class NowPlayingScreen extends StatelessWidget {
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.onSurface,
+                    color: context.colors.onSurface,
                     size: 30,
                   ),
                   onPressed: () => Navigator.pop(context),
                 ),
-                const Expanded(
+                Expanded(
                   child: Column(
                     children: [
                       Text(
                         'يعمل الآن من المكتبة',
                         style: TextStyle(
-                          color: AppColors.onSurfaceVariant,
+                          color: context.colors.onSurfaceVariant,
                           fontSize: 13,
                         ),
                       ),
@@ -51,7 +53,7 @@ class NowPlayingScreen extends StatelessWidget {
                       Text(
                         'Voxa',
                         style: TextStyle(
-                          color: AppColors.onSurface,
+                          color: context.colors.onSurface,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -59,14 +61,15 @@ class NowPlayingScreen extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(
-                    Icons.graphic_eq,
-                    color: AppColors.onSurface,
+                  tooltip: tr(context, 'إلغاء التشغيل'),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: context.colors.onSurface,
                   ),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const EqualizerScreen()),
-                  ),
+                  onPressed: () {
+                    context.read<PlayerProvider>().stopAndClear();
+                    Navigator.pop(context);
+                  },
                 ),
               ],
             ),
@@ -80,6 +83,8 @@ class NowPlayingScreen extends StatelessWidget {
             const _NowPlayingControls(),
             const SizedBox(height: 12),
             const _NowPlayingSleepRow(),
+            const SizedBox(height: 8),
+            const _NowPlayingToolsRow(),
           ],
         ),
       ),
@@ -103,27 +108,21 @@ class _NowPlayingArtwork extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              color: AppColors.surfaceContainer,
+              color: context.colors.surfaceContainer,
             ),
             clipBehavior: Clip.antiAlias,
             child: trackId == null
-                ? const Icon(
+                ? Icon(
                     Icons.music_note,
-                    color: AppColors.primary,
+                    color: context.colors.primary,
                     size: 96,
                   )
-                : TrackArtwork(
-                    id: trackId,
+                : ArtworkHero(
+                    trackId: trackId,
                     width: double.infinity,
                     height: double.infinity,
-                    placeholder: Container(
-                      color: AppColors.surfaceContainerHigh,
-                      child: const Icon(
-                        Icons.music_note,
-                        color: AppColors.primary,
-                        size: 96,
-                      ),
-                    ),
+                    borderRadius: 20,
+                    placeholderColor: context.colors.surfaceContainerHigh,
                   ),
           ),
         ),
@@ -148,41 +147,58 @@ class _NowPlayingTrackHeader extends StatelessWidget {
             artist: t?.artistOrUnknown ?? 'اختر صوت من مكتبتك',
           );
         });
+    final reduce = AppMotion.of(context).reduce;
+    final duration = reduce ? Duration.zero : AppDurations.medium;
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                info.title,
-                autoDirection: true,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.onSurface,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w500,
+          child: AnimatedSwitcher(
+            duration: duration,
+            reverseDuration: duration,
+            switchInCurve: AppCurves.standard,
+            switchOutCurve: AppCurves.exit,
+            layoutBuilder: _trackHeaderLayout,
+            child: Column(
+              key: ValueKey<String>('now-playing-meta-${info.id ?? 'none'}'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  info.title,
+                  autoDirection: true,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.onSurface,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                info.artist,
-                autoDirection: true,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
-                  fontSize: 14,
+                const SizedBox(height: 4),
+                Text(
+                  info.artist,
+                  autoDirection: true,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
+                    fontSize: 14,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         _FavoriteButton(trackId: info.id),
       ],
     );
   }
+}
+
+Widget _trackHeaderLayout(Widget? currentChild, List<Widget> previousChildren) {
+  return Stack(
+    alignment: AlignmentDirectional.topStart,
+    children: [...previousChildren, ?currentChild],
+  );
 }
 
 class _FavoriteButton extends StatelessWidget {
@@ -194,11 +210,11 @@ class _FavoriteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = trackId;
     if (id == null) {
-      return const IconButton(
+      return IconButton(
         onPressed: null,
         icon: Icon(
           Icons.favorite_border,
-          color: AppColors.onSurfaceVariant,
+          color: context.colors.onSurfaceVariant,
           size: 28,
         ),
       );
@@ -206,15 +222,28 @@ class _FavoriteButton extends StatelessWidget {
     final isFavorite = context.select<PlaylistsProvider, bool>(
       (playlists) => playlists.isFavorite(id),
     );
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return IconButton(
       tooltip: isFavorite
           ? tr(context, 'إزالة من المفضلة')
           : tr(context, 'إضافة إلى المفضلة'),
       onPressed: () => context.read<PlaylistsProvider>().toggleFavorite(id),
-      icon: Icon(
-        isFavorite ? Icons.favorite : Icons.favorite_border,
-        color: isFavorite ? AppColors.primary : AppColors.onSurfaceVariant,
-        size: 24,
+      icon: AnimatedSwitcher(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 150),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, anim) => ScaleTransition(
+          scale: Tween<double>(begin: 0.85, end: 1.0).animate(anim),
+          child: FadeTransition(opacity: anim, child: child),
+        ),
+        child: Icon(
+          isFavorite ? Icons.favorite : Icons.favorite_border,
+          key: ValueKey<bool>(isFavorite),
+          color: isFavorite
+              ? context.colors.primary
+              : context.colors.onSurfaceVariant,
+          size: 24,
+        ),
       ),
     );
   }
@@ -256,8 +285,8 @@ class _NowPlayingProgress extends StatelessWidget {
             children: [
               Text(
                 _fmt(Duration(milliseconds: data.positionMs)),
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 13,
                   fontFamily: 'IBMPlexMono',
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -266,8 +295,8 @@ class _NowPlayingProgress extends StatelessWidget {
               const Spacer(),
               Text(
                 _fmt(Duration(milliseconds: data.durationMs)),
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 13,
                   fontFamily: 'IBMPlexMono',
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -307,39 +336,39 @@ class _NowPlayingControls extends StatelessWidget {
           icon: Icon(
             Icons.shuffle,
             color: state.shuffle
-                ? AppColors.primary
-                : AppColors.onSurfaceVariant,
+                ? context.colors.primary
+                : context.colors.onSurfaceVariant,
           ),
         ),
         IconButton(
           onPressed: state.hasTrack ? player.previous : null,
-          icon: const Icon(
+          icon: Icon(
             Icons.skip_previous_rounded,
-            color: AppColors.onSurface,
+            color: context.colors.onSurface,
             size: 32,
           ),
         ),
         Container(
           width: 64,
           height: 64,
-          decoration: const BoxDecoration(
-            color: AppColors.primary,
+          decoration: BoxDecoration(
+            color: context.colors.primary,
             shape: BoxShape.circle,
           ),
           child: IconButton(
             onPressed: state.hasTrack ? player.togglePlay : null,
-            icon: Icon(
-              state.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              color: AppColors.onPrimary,
+            icon: PlayPauseIcon(
+              isPlaying: state.playing,
+              color: context.colors.onPrimary,
               size: 34,
             ),
           ),
         ),
         IconButton(
           onPressed: state.hasTrack ? player.next : null,
-          icon: const Icon(
+          icon: Icon(
             Icons.skip_next_rounded,
-            color: AppColors.onSurface,
+            color: context.colors.onSurface,
             size: 32,
           ),
         ),
@@ -350,8 +379,8 @@ class _NowPlayingControls extends StatelessWidget {
                 ? Icons.repeat_one_rounded
                 : Icons.repeat_rounded,
             color: state.loopMode == LoopMode.off
-                ? AppColors.onSurfaceVariant
-                : AppColors.primary,
+                ? context.colors.onSurfaceVariant
+                : context.colors.primary,
           ),
         ),
       ],
@@ -364,14 +393,20 @@ class _NowPlayingSleepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sleepRemaining = context.select<PlayerProvider, Duration?>(
-      (player) => player.sleepRemaining,
-    );
+    final sleep = context
+        .select<PlayerProvider, ({Duration? remaining, bool atEnd})>(
+          (player) => (
+            remaining: player.sleepRemaining,
+            atEnd: player.sleepAtEndOfTrack,
+          ),
+        );
+    final sleepRemaining = sleep.remaining;
+    final sleepActive = sleepRemaining != null || sleep.atEnd;
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.headphones,
-          color: AppColors.onSurfaceVariant,
+          color: context.colors.onSurfaceVariant,
           size: 20,
         ),
         const SizedBox(width: 8),
@@ -379,9 +414,11 @@ class _NowPlayingSleepRow extends StatelessWidget {
           child: Text(
             sleepRemaining != null
                 ? 'مؤقت النوم: ${_fmt(sleepRemaining)}'
+                : sleep.atEnd
+                ? 'مؤقت النوم: نهاية المقطع'
                 : 'مشغل محلي • Voxa',
-            style: const TextStyle(
-              color: AppColors.onSurfaceVariant,
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
               fontSize: 13,
             ),
           ),
@@ -393,9 +430,9 @@ class _NowPlayingSleepRow extends StatelessWidget {
           ),
           icon: Icon(
             Icons.bedtime_outlined,
-            color: sleepRemaining != null
-                ? AppColors.primary
-                : AppColors.onSurfaceVariant,
+            color: sleepActive
+                ? context.colors.primary
+                : context.colors.onSurfaceVariant,
           ),
         ),
         IconButton(
@@ -403,12 +440,57 @@ class _NowPlayingSleepRow extends StatelessWidget {
             context,
             MaterialPageRoute(builder: (_) => const QueueScreen()),
           ),
-          icon: const Icon(
+          icon: Icon(
             Icons.queue_music_rounded,
-            color: AppColors.onSurfaceVariant,
+            color: context.colors.onSurfaceVariant,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _NowPlayingToolsRow extends StatelessWidget {
+  const _NowPlayingToolsRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final speed = context.select<PlayerProvider, double>((p) => p.speed);
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const ListeningToolsScreen()),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: context.colors.onSurface,
+          side: BorderSide(color: context.colors.outlineVariant),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            Icon(Icons.tune_rounded, size: 18, color: context.colors.primary),
+            const Text('أدوات الاستماع'),
+            Text(
+              formatPlaybackSpeed(speed),
+              textDirection: TextDirection.ltr,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
+                fontFamily: 'IBMPlexMono',
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'core/services/audio_handler.dart';
 import 'core/services/foreground_import_notifications.dart';
+import 'core/services/playback_focus_service.dart';
 import 'core/services/media_download_service.dart';
 import 'core/services/music_scanner_service.dart';
 import 'core/services/network_info.dart';
@@ -36,6 +40,25 @@ void _diag(String message) {
   if (!kReleaseMode) debugPrint(message);
 }
 
+/// Copies the bundled app icon to a real file so audio_service can load it as
+/// the Android media notification's large icon (artwork).
+Future<Uri?> _prepareNotificationArtwork() async {
+  try {
+    final dir = await getTemporaryDirectory();
+    final file = File(
+      '${dir.path}${Platform.pathSeparator}voxa_notification_artwork.png',
+    );
+    final data = await rootBundle.load('assets/images/voxa_app_icon.png');
+    await file.writeAsBytes(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      flush: true,
+    );
+    return Uri.file(file.path);
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<void> main() async {
   final mainClock = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,8 +66,12 @@ Future<void> main() async {
   // Start loading persisted data while the audio service is being set up.
   final storageReady = storage.init();
 
+  // Music session: audio focus, ducking on notifications and noisy events.
+  await configurePlaybackAudioSession();
+
+  final notificationArtwork = await _prepareNotificationArtwork();
   audioHandler = await AudioService.init(
-    builder: () => VoxaAudioHandler(),
+    builder: () => VoxaAudioHandler(artworkUri: notificationArtwork),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.example.melo.playback',
       androidNotificationChannelName: 'تشغيل Voxa',
@@ -59,6 +86,12 @@ Future<void> main() async {
   final scanner = MusicScannerService();
   final settings = SettingsProvider(storage)..load();
   final library = LibraryProvider(scanner, storage);
+  final playlists = PlaylistsProvider(storage)..load();
+  library.onTracksPruned = (ids) {
+    for (final id in ids) {
+      unawaited(playlists.purgeTrack(id));
+    }
+  };
 
   // Foreground download notification: its own channel/service id so it can
   // coexist with audio_service's playback notification.
@@ -67,7 +100,7 @@ Future<void> main() async {
   // the first frame and the UI observes the same provider.
   final importProvider = ImportProvider(
     storage,
-    RealMediaImporter(),
+    RealMediaImporter(preferDirectHttpForYouTube: true),
     resolver: SourceResolver(
       isYoutubeDownloadEnabled: () =>
           settings.settings.importEnableYoutubeDownload,
@@ -108,9 +141,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider<SettingsProvider>.value(value: settings),
         ChangeNotifierProvider<LibraryProvider>.value(value: library),
-        ChangeNotifierProvider(
-          create: (_) => PlaylistsProvider(storage)..load(),
-        ),
+        ChangeNotifierProvider<PlaylistsProvider>.value(value: playlists),
         ChangeNotifierProvider(
           create: (_) => VideoLibraryProvider(
             storage,

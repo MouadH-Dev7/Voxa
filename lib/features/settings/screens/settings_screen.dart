@@ -4,11 +4,11 @@ import 'package:voxa/app/localization/localized_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/library_provider.dart';
-import '../../equalizer/screens/equalizer_screen.dart';
 import '../../import/screens/import_center_screen.dart';
-import '../../sleep_timer/screens/sleep_timer_screen.dart';
+import 'about_screens.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -24,14 +24,14 @@ class SettingsScreen extends StatelessWidget {
               '${lib.lastScan != null ? tr(context, _timeAgo(lib.lastScan!)) : tr(context, 'لم يتم بعد')}';
 
     return Container(
-      color: AppColors.surface,
+      color: context.colors.surface,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         children: [
           Text(
             tr(context, 'الإعدادات'),
-            style: const TextStyle(
-              color: AppColors.onSurface,
+            style: TextStyle(
+              color: context.colors.onSurface,
               fontSize: 26,
               fontWeight: FontWeight.w500,
             ),
@@ -39,8 +39,8 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             tr(context, 'خصص تجربتك في Voxa'),
-            style: const TextStyle(
-              color: AppColors.onSurfaceVariant,
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
               fontSize: 13,
             ),
           ),
@@ -86,29 +86,6 @@ class SettingsScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 18),
-          _SectionLabel(tr(context, 'تشغيل الصوت')),
-          _Card(
-            children: [
-              _NavTile(
-                icon: Icons.graphic_eq,
-                title: tr(context, 'معدل الصوت (Equalizer)'),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const EqualizerScreen()),
-                ),
-              ),
-              _NavTile(
-                icon: Icons.bedtime,
-                title: tr(context, 'مؤقت النوم'),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SleepTimerScreen()),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 18),
           _SectionLabel(tr(context, 'مكتبة الملفات')),
           _Card(
             children: [
@@ -133,10 +110,10 @@ class SettingsScreen extends StatelessWidget {
               _Tile(
                 icon: Icons.audio_file,
                 title: tr(context, 'الصيغ المدعومة'),
-                trailing: const Text(
+                trailing: Text(
                   'MP3, M4A, WAV, FLAC, AAC, OGG',
                   style: TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                    color: context.colors.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
@@ -146,8 +123,8 @@ class SettingsScreen extends StatelessWidget {
                 title: tr(context, 'الفهرس المحلي'),
                 trailing: Text(
                   tr(context, '${lib.tracks.length} ملف'),
-                  style: const TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
                     fontSize: 13,
                     fontFamily: 'IBMPlexMono',
                   ),
@@ -224,9 +201,9 @@ class SettingsScreen extends StatelessWidget {
                         }.contains(s.languageCode)
                         ? s.languageCode
                         : 'ar',
-                    dropdownColor: AppColors.surfaceContainerHigh,
-                    style: const TextStyle(
-                      color: AppColors.onSurface,
+                    dropdownColor: context.colors.surfaceContainerHigh,
+                    style: TextStyle(
+                      color: context.colors.onSurface,
                       fontSize: 13,
                     ),
                     selectedItemBuilder: (context) => [
@@ -281,6 +258,26 @@ class SettingsScreen extends StatelessWidget {
                 value: s.reduceAnimations,
                 onChanged: (v) => settings.setReduceAnimations(v),
               ),
+              _NavTile(
+                icon: Icons.restart_alt_rounded,
+                title: tr(context, 'إعادة ضبط الإعدادات'),
+                subtitle: tr(
+                  context,
+                  'يعيد الإعدادات للافتراضي دون حذف مكتبتك أو قوائمك',
+                ),
+                onTap: () async {
+                  final confirmed = await showConfirmDialog(
+                    context,
+                    title: 'إعادة ضبط الإعدادات',
+                    message: 'سيتم إعادة جميع الإعدادات إلى القيم الافتراضية دون المساس بالملفات أو المفضلة أو القوائم.',
+                    cancelLabel: 'إلغاء',
+                    confirmLabel: 'إعادة الضبط',
+                    destructive: true,
+                  );
+                  if (!confirmed || !context.mounted) return;
+                  await settings.resetToDefaults();
+                },
+              ),
             ],
           ),
 
@@ -290,23 +287,31 @@ class SettingsScreen extends StatelessWidget {
             children: [
               _Tile(
                 icon: Icons.privacy_tip_outlined,
-                title: tr(context, 'الخصوصية (محلي 100%)'),
-                trailing: const Icon(
+                title: tr(context, 'الخصوصية'),
+                subtitle: tr(
+                  context,
+                  'التشغيل محلي بالكامل؛ وتُستخدم الشبكة فقط عند استيراد روابط أو YouTube بمبادرة منك',
+                ),
+                trailing: Icon(
                   Icons.verified_user,
-                  color: AppColors.success,
+                  color: context.colors.success,
                   size: 20,
                 ),
               ),
-              _Tile(
+              _NavTile(
                 icon: Icons.info_outline,
                 title: tr(context, 'عن تطبيق Voxa'),
-                trailing: const Text(
-                  'v1.0.0',
-                  style: TextStyle(
-                    color: AppColors.onSurfaceVariant,
-                    fontSize: 13,
-                    fontFamily: 'IBMPlexMono',
-                  ),
+                subtitle: tr(context, 'اكتشف مشغل الوسائط ومزاياه'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AboutAppScreen()),
+                ),
+              ),
+              _NavTile(
+                icon: Icons.business_outlined,
+                title: tr(context, 'عن الشركة'),
+                subtitle: tr(context, 'تعرّف على BM Software Solutions'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AboutCompanyScreen()),
                 ),
               ),
             ],
@@ -317,12 +322,12 @@ class SettingsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.errorContainer.withValues(alpha: 0.3),
+                color: context.colors.errorContainer.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${tr(context, 'خطأ في الفحص')}: ${lib.error}',
-                style: const TextStyle(color: AppColors.error, fontSize: 12),
+                style: TextStyle(color: context.colors.error, fontSize: 12),
               ),
             ),
           ],
@@ -348,8 +353,8 @@ class _SectionLabel extends StatelessWidget {
     padding: const EdgeInsetsDirectional.only(bottom: 8, start: 4),
     child: Text(
       text,
-      style: const TextStyle(
-        color: AppColors.onSurfaceVariant,
+      style: TextStyle(
+        color: context.colors.onSurfaceVariant,
         fontSize: 13,
         fontWeight: FontWeight.w500,
       ),
@@ -365,7 +370,7 @@ class _Card extends StatelessWidget {
     // Material is the painted surface so the InkWell in _NavTile paints its
     // ripple on this card instead of behind it.
     return Material(
-      color: AppColors.surfaceContainer,
+      color: context.colors.surfaceContainer,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -373,7 +378,7 @@ class _Card extends StatelessWidget {
           for (int i = 0; i < children.length; i++) ...[
             children[i],
             if (i != children.length - 1)
-              const Divider(height: 1, color: AppColors.outlineVariant),
+              Divider(height: 1, color: context.colors.outlineVariant),
           ],
         ],
       ),
@@ -384,14 +389,39 @@ class _Card extends StatelessWidget {
 class _Tile extends StatelessWidget {
   final IconData icon;
   final String title;
+  final String? subtitle;
   final Widget? trailing;
-  const _Tile({required this.icon, required this.title, this.trailing});
+  const _Tile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
   @override
   Widget build(BuildContext context) {
-    final titleText = Text(
-      title,
-      style: const TextStyle(color: AppColors.onSurface, fontSize: 15),
-    );
+    final titleText = subtitle == null
+        ? Text(
+            title,
+            style: TextStyle(color: context.colors.onSurface, fontSize: 15),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(color: context.colors.onSurface, fontSize: 15),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle!,
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: LayoutBuilder(
@@ -399,7 +429,7 @@ class _Tile extends StatelessWidget {
           if (trailing == null || constraints.maxWidth >= 340) {
             return Row(
               children: [
-                Icon(icon, color: AppColors.onSurfaceVariant, size: 22),
+                Icon(icon, color: context.colors.onSurfaceVariant, size: 22),
                 const SizedBox(width: 12),
                 Expanded(flex: trailing == null ? 1 : 2, child: titleText),
                 if (trailing != null) ...[
@@ -420,7 +450,11 @@ class _Tile extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(icon, color: AppColors.onSurfaceVariant, size: 22),
+                child: Icon(
+                  icon,
+                  color: context.colors.onSurfaceVariant,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -463,7 +497,7 @@ class _SwitchTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.onSurfaceVariant, size: 22),
+          Icon(icon, color: context.colors.onSurfaceVariant, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -471,16 +505,16 @@ class _SwitchTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.onSurface,
+                  style: TextStyle(
+                    color: context.colors.onSurface,
                     fontSize: 15,
                   ),
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: const TextStyle(
-                      color: AppColors.onSurfaceVariant,
+                    style: TextStyle(
+                      color: context.colors.onSurfaceVariant,
                       fontSize: 13,
                       height: 1.55,
                     ),
@@ -492,8 +526,8 @@ class _SwitchTile extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: AppColors.onPrimary,
-            activeTrackColor: AppColors.primary,
+            activeThumbColor: context.colors.onPrimary,
+            activeTrackColor: context.colors.primary,
           ),
         ],
       ),
@@ -520,7 +554,7 @@ class _NavTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.onSurfaceVariant, size: 22),
+            Icon(icon, color: context.colors.onSurfaceVariant, size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -528,16 +562,16 @@ class _NavTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: AppColors.onSurface,
+                    style: TextStyle(
+                      color: context.colors.onSurface,
                       fontSize: 15,
                     ),
                   ),
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      style: const TextStyle(
-                        color: AppColors.onSurfaceVariant,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 13,
                         height: 1.55,
                       ),
@@ -550,7 +584,7 @@ class _NavTile extends StatelessWidget {
               Directionality.of(context) == TextDirection.rtl
                   ? Icons.chevron_left
                   : Icons.chevron_right,
-              color: AppColors.onSurfaceVariant,
+              color: context.colors.onSurfaceVariant,
             ),
           ],
         ),
@@ -575,8 +609,8 @@ class _NumberDropdown extends StatelessWidget {
       child: DropdownButton<int>(
         value: current,
         isDense: true,
-        dropdownColor: AppColors.surfaceContainerHigh,
-        style: const TextStyle(color: AppColors.onSurface, fontSize: 13),
+        dropdownColor: context.colors.surfaceContainerHigh,
+        style: TextStyle(color: context.colors.onSurface, fontSize: 13),
         items: [
           for (final option in options)
             DropdownMenuItem<int>(
@@ -607,8 +641,8 @@ class _ThemeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected
-          ? AppColors.primaryContainer
-          : AppColors.surfaceContainerHigh,
+          ? context.colors.primaryContainer
+          : context.colors.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -623,8 +657,8 @@ class _ThemeChip extends StatelessWidget {
                 selected ? Icons.check_circle_rounded : icon,
                 size: 18,
                 color: selected
-                    ? AppColors.primary
-                    : AppColors.onSurfaceVariant,
+                    ? context.colors.primary
+                    : context.colors.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -632,8 +666,8 @@ class _ThemeChip extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: selected
-                        ? AppColors.onSurface
-                        : AppColors.onSurfaceVariant,
+                        ? context.colors.onSurface
+                        : context.colors.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
                   ),

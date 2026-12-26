@@ -19,7 +19,7 @@ class PlaylistsScreen extends StatelessWidget {
     final lib = context.watch<LibraryProvider>();
     final favTracks = lib.byIds(playlists.favorites.toList());
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       appBar: AppBar(
         title: const Text('قوائم التشغيل'),
         actions: [
@@ -60,12 +60,12 @@ class PlaylistsScreen extends StatelessWidget {
             ),
           ),
           if (playlists.playlists.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 40),
               child: Center(
                 child: Text(
                   'لا توجد قوائم تشغيل. اضغط + لإنشاء واحدة.',
-                  style: TextStyle(color: AppColors.onSurfaceVariant),
+                  style: TextStyle(color: context.colors.onSurfaceVariant),
                 ),
               ),
             ),
@@ -83,15 +83,15 @@ class PlaylistsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerHigh,
-        title: const Text(
+        backgroundColor: context.colors.surfaceContainerHigh,
+        title: Text(
           'قائمة تشغيل جديدة',
-          style: TextStyle(color: AppColors.onSurface),
+          style: TextStyle(color: context.colors.onSurface),
         ),
         content: TextField(
           controller: c,
           autofocus: true,
-          style: const TextStyle(color: AppColors.onSurface),
+          style: TextStyle(color: context.colors.onSurface),
           decoration: InputDecoration(hintText: tr(context, 'اسم القائمة')),
         ),
         actions: [
@@ -115,16 +115,16 @@ class PlaylistsScreen extends StatelessWidget {
     final playlists = context.read<PlaylistsProvider>();
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: context.colors.surfaceContainerLow,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.edit, color: AppColors.onSurface),
-              title: const Text(
+              leading: Icon(Icons.edit, color: context.colors.onSurface),
+              title: Text(
                 'إعادة تسمية',
-                style: TextStyle(color: AppColors.onSurface),
+                style: TextStyle(color: context.colors.onSurface),
               ),
               onTap: () async {
                 Navigator.pop(ctx);
@@ -132,7 +132,7 @@ class PlaylistsScreen extends StatelessWidget {
                 final name = await showDialog<String>(
                   context: context,
                   builder: (d) => AlertDialog(
-                    backgroundColor: AppColors.surfaceContainerHigh,
+                    backgroundColor: context.colors.surfaceContainerHigh,
                     title: const Text('إعادة تسمية'),
                     content: TextField(controller: c, autofocus: true),
                     actions: [
@@ -151,11 +151,8 @@ class PlaylistsScreen extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete, color: AppColors.error),
-              title: const Text(
-                'حذف',
-                style: TextStyle(color: AppColors.error),
-              ),
+              leading: Icon(Icons.delete, color: context.colors.error),
+              title: Text('حذف', style: TextStyle(color: context.colors.error)),
               onTap: () async {
                 Navigator.pop(ctx);
                 await playlists.delete(p.id);
@@ -184,7 +181,7 @@ class _PlaylistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surfaceContainer,
+      color: context.colors.surfaceContainer,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -199,10 +196,10 @@ class _PlaylistCard extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryContainer,
+                  color: context.colors.secondaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: AppColors.onSecondaryContainer),
+                child: Icon(icon, color: context.colors.onSecondaryContainer),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -214,8 +211,8 @@ class _PlaylistCard extends StatelessWidget {
                       autoDirection: true,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.onSurface,
+                      style: TextStyle(
+                        color: context.colors.onSurface,
                         fontWeight: FontWeight.w500,
                         fontSize: 16,
                       ),
@@ -223,8 +220,8 @@ class _PlaylistCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: AppColors.onSurfaceVariant,
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
                         fontSize: 13,
                       ),
                     ),
@@ -235,9 +232,9 @@ class _PlaylistCard extends StatelessWidget {
                 IconButton(
                   tooltip: tr(context, 'إدارة القوائم'),
                   onPressed: onLongPress,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.more_vert,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.colors.onSurfaceVariant,
                   ),
                 )
               else
@@ -245,7 +242,7 @@ class _PlaylistCard extends StatelessWidget {
                   Directionality.of(context) == TextDirection.rtl
                       ? Icons.chevron_left
                       : Icons.chevron_right,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.colors.onSurfaceVariant,
                 ),
             ],
           ),
@@ -264,13 +261,13 @@ class _FavoritesScreen extends StatelessWidget {
     final player = context.read<PlayerProvider>();
     final tracks = lib.byIds(playlists.favorites.toList());
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       appBar: AppBar(title: const Text('المفضلة')),
       body: tracks.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'لا توجد أصوات مفضلة بعد',
-                style: TextStyle(color: AppColors.onSurfaceVariant),
+                style: TextStyle(color: context.colors.onSurfaceVariant),
               ),
             )
           : ListView.builder(
@@ -279,28 +276,28 @@ class _FavoritesScreen extends StatelessWidget {
                 final t = tracks[i];
                 return ListTile(
                   onTap: () => player.playTrack(t, contextList: tracks),
-                  leading: const Icon(Icons.favorite, color: AppColors.primary),
+                  leading: Icon(Icons.favorite, color: context.colors.primary),
                   title: Text(
                     t.titleOrUnknown,
                     autoDirection: true,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.onSurface),
+                    style: TextStyle(color: context.colors.onSurface),
                   ),
                   subtitle: Text(
                     t.artistOrUnknown,
                     autoDirection: true,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.onSurfaceVariant,
+                    style: TextStyle(
+                      color: context.colors.onSurfaceVariant,
                       fontSize: 13,
                     ),
                   ),
                   trailing: IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.colors.onSurfaceVariant,
                     ),
                     onPressed: () => showTrackOptions(context, t),
                   ),
@@ -328,14 +325,14 @@ class PlaylistDetailScreen extends StatelessWidget {
     final p = playlists.byId(playlistId);
     if (p == null) {
       return Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         appBar: AppBar(),
         body: const Center(child: Text('القائمة غير موجودة')),
       );
     }
     final tracks = lib.byIds(p.trackIds);
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       appBar: AppBar(
         title: Text(
           p.name,
@@ -365,8 +362,8 @@ class PlaylistDetailScreen extends StatelessWidget {
                         '${tracks.length} صوت',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.onSurfaceVariant,
+                        style: TextStyle(
+                          color: context.colors.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -409,10 +406,10 @@ class PlaylistDetailScreen extends StatelessWidget {
           ),
           Expanded(
             child: tracks.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
                       'القائمة فارغة. أضف بعض الأصوات.',
-                      style: TextStyle(color: AppColors.onSurfaceVariant),
+                      style: TextStyle(color: context.colors.onSurfaceVariant),
                     ),
                   )
                 : ReorderableListView.builder(
@@ -427,9 +424,9 @@ class PlaylistDetailScreen extends StatelessWidget {
                         onTap: () => player.playTrack(t, contextList: tracks),
                         leading: ReorderableDragStartListener(
                           index: i,
-                          child: const Icon(
+                          child: Icon(
                             Icons.drag_handle,
-                            color: AppColors.outline,
+                            color: context.colors.outline,
                           ),
                         ),
                         title: Text(
@@ -437,22 +434,22 @@ class PlaylistDetailScreen extends StatelessWidget {
                           autoDirection: true,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.onSurface),
+                          style: TextStyle(color: context.colors.onSurface),
                         ),
                         subtitle: Text(
                           t.artistOrUnknown,
                           autoDirection: true,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.onSurfaceVariant,
+                          style: TextStyle(
+                            color: context.colors.onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
                         trailing: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.remove_circle_outline,
-                            color: AppColors.error,
+                            color: context.colors.error,
                           ),
                           onPressed: () => playlists.removeTrack(p.id, t.id),
                         ),
@@ -471,7 +468,7 @@ class PlaylistDetailScreen extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: context.colors.surfaceContainerLow,
       builder: (ctx) {
         return DraggableScrollableSheet(
           expand: false,
@@ -480,10 +477,10 @@ class PlaylistDetailScreen extends StatelessWidget {
             return Column(
               children: [
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'إضافة أصوات',
                   style: TextStyle(
-                    color: AppColors.onSurface,
+                    color: context.colors.onSurface,
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
                   ),
@@ -502,21 +499,23 @@ class PlaylistDetailScreen extends StatelessWidget {
                           autoDirection: true,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.onSurface),
+                          style: TextStyle(color: context.colors.onSurface),
                         ),
                         subtitle: Text(
                           t.artistOrUnknown,
                           autoDirection: true,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.onSurfaceVariant,
+                          style: TextStyle(
+                            color: context.colors.onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
                         trailing: Icon(
                           added ? Icons.check_circle : Icons.add_circle_outline,
-                          color: added ? AppColors.success : AppColors.primary,
+                          color: added
+                              ? context.colors.success
+                              : context.colors.primary,
                         ),
                         onTap: added
                             ? null

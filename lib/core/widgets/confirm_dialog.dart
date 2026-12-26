@@ -43,7 +43,7 @@ void showUndoSnackBar(
   required String message,
   required VoidCallback onUndo,
   String undoLabel = 'تراجع',
-  Duration duration = const Duration(seconds: 5),
+  Duration duration = const Duration(seconds: 3),
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
@@ -53,6 +53,7 @@ void showUndoSnackBar(
       SnackBar(
         content: Text(message),
         duration: duration,
+        persist: false,
         action: SnackBarAction(
           label: tr(context, undoLabel),
           onPressed: onUndo,

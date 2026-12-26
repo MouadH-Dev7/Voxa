@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import 'package:voxa/app/localization/localized_text.dart';
 
+import '../../../core/widgets/play_pause_icon.dart';
 import '../models/video_playback_state.dart';
 import '../utils/video_time_format.dart';
 
@@ -235,14 +236,10 @@ class _CenterPlayButton extends StatelessWidget {
             border: Border.all(color: Colors.white, width: 2),
             color: const Color(0x33000000),
           ),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 150),
-            child: Icon(
-              isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              key: ValueKey<bool>(isPlaying),
-              color: Colors.white,
-              size: 36,
-            ),
+          child: PlayPauseIcon(
+            isPlaying: isPlaying,
+            color: Colors.white,
+            size: 36,
           ),
         ),
       ),
@@ -269,14 +266,11 @@ class _CenterPlayButtonSmall extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       constraints: const BoxConstraints.tightFor(width: 42, height: 42),
       visualDensity: VisualDensity.compact,
-      icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 150),
-        child: Icon(
-          isPlaying
-              ? Icons.pause_circle_filled_rounded
-              : Icons.play_circle_filled_rounded,
-          key: ValueKey<bool>(isPlaying),
-        ),
+      icon: PlayPauseIcon(
+        isPlaying: isPlaying,
+        size: 34,
+        playIcon: Icons.play_circle_filled_rounded,
+        pauseIcon: Icons.pause_circle_filled_rounded,
       ),
     );
   }

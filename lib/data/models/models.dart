@@ -19,6 +19,9 @@ class Track {
   /// Canonical filesystem path when available.
   final String? filePath;
 
+  /// Real folder path containing the file, when the scanner/SAF resolved one.
+  final String? folderPath;
+
   /// File size in bytes when known (used for duplicate detection).
   final int? fileSizeBytes;
 
@@ -43,6 +46,7 @@ class Track {
     this.dateAdded,
     this.mediaStoreUri,
     this.filePath,
+    this.folderPath,
     this.fileSizeBytes,
     this.videoId,
     this.formatLabel,
@@ -66,6 +70,7 @@ class Track {
     'dateAdded': dateAdded,
     if ((mediaStoreUri ?? '').isNotEmpty) 'mediaStoreUri': mediaStoreUri,
     if ((filePath ?? '').isNotEmpty) 'filePath': filePath,
+    if ((folderPath ?? '').isNotEmpty) 'folderPath': folderPath,
     if (fileSizeBytes != null) 'fileSizeBytes': fileSizeBytes,
     if ((videoId ?? '').isNotEmpty) 'videoId': videoId,
     if ((formatLabel ?? '').isNotEmpty) 'formatLabel': formatLabel,
@@ -84,6 +89,7 @@ class Track {
     dateAdded: m['dateAdded'] as int?,
     mediaStoreUri: m['mediaStoreUri'] as String?,
     filePath: m['filePath'] as String?,
+    folderPath: m['folderPath'] as String?,
     fileSizeBytes: (m['fileSizeBytes'] as num?)?.toInt(),
     videoId: m['videoId'] as String?,
     formatLabel: m['formatLabel'] as String?,
@@ -150,7 +156,7 @@ class AppSettings {
   AppSettings({
     this.themeMode = ThemeMode.dark,
     this.accent = 'violet',
-    this.languageCode = 'ar',
+    this.languageCode = 'system',
     this.gapless = true,
     this.crossfadeSeconds = 0,
     this.replayGain = false,
@@ -193,7 +199,7 @@ class AppSettings {
       orElse: () => ThemeMode.dark,
     ),
     accent: (m['accent'] ?? 'violet') as String,
-    languageCode: (m['languageCode'] ?? 'ar') as String,
+    languageCode: (m['languageCode'] ?? 'system') as String,
     gapless: (m['gapless'] ?? true) as bool,
     crossfadeSeconds: (m['crossfadeSeconds'] ?? 0) as int,
     replayGain: (m['replayGain'] ?? false) as bool,

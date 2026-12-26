@@ -11,7 +11,7 @@ Future<void> showVideoDetailsSheet(BuildContext context, VideoItem video) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceContainerHigh,
+    backgroundColor: context.colors.surfaceContainerHigh,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
@@ -55,7 +55,7 @@ class _VideoDetailsSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.colors.outlineVariant,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -70,10 +70,10 @@ class _VideoDetailsSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'تفاصيل الفيديو',
                         style: TextStyle(
-                          color: AppColors.onSurface,
+                          color: context.colors.onSurface,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
@@ -84,8 +84,8 @@ class _VideoDetailsSheet extends StatelessWidget {
                         autoDirection: true,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.onSurface,
+                        style: TextStyle(
+                          color: context.colors.onSurface,
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                           height: 1.3,
@@ -111,8 +111,8 @@ class _VideoDetailsSheet extends StatelessWidget {
                               width: 76,
                               child: Text(
                                 row.label,
-                                style: const TextStyle(
-                                  color: AppColors.onSurfaceVariant,
+                                style: TextStyle(
+                                  color: context.colors.onSurfaceVariant,
                                   fontSize: 13,
                                 ),
                               ),
@@ -127,8 +127,8 @@ class _VideoDetailsSheet extends StatelessWidget {
                                 textDirection: row.label == 'المسار'
                                     ? TextDirection.ltr
                                     : null,
-                                style: const TextStyle(
-                                  color: AppColors.onSurface,
+                                style: TextStyle(
+                                  color: context.colors.onSurface,
                                   fontSize: 13,
                                   height: 1.4,
                                 ),

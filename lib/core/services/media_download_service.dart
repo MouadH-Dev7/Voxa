@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'ffmpeg_mux_runner.dart';
@@ -940,7 +941,22 @@ abstract class MediaImporter {
 class RealMediaImporter implements MediaImporter {
   static const int parallelMinBytes = 256 * 1024; // 256 KB
   static const int maxChunkBytes = 10 * 1024 * 1024; // 10 MB
+  static const int parallelLargeFileThresholdBytes = 4 * 1024 * 1024; // 4 MB
+  static const int parallelHugeFileThresholdBytes = 32 * 1024 * 1024; // 32 MB
+  static const int parallelTargetChunkBytes = 2 * 1024 * 1024; // 2 MB
+  static const int parallelMaxChunks = 512;
+  static const int maxConcurrentParallelWorkers = 16;
+  static const int maxGlobalParallelConnections = 16;
+  static const int parallelFlushBufferBytes = 512 * 1024; // 512 KB
+  static const Duration parallelChunkIdleTimeout = Duration(seconds: 25);
   static const int singleStreamBufferBytes = 128 * 1024; // 128 KB
+
+  /// Shared across all concurrent downloads so multiple simultaneous videos
+  /// smoothly share connections instead of exceeding host limits, starving
+  /// timeouts, or triggering CDN rate limits.
+  final _AsyncPermitPool _parallelPermits = _AsyncPermitPool(
+    maxGlobalParallelConnections,
+  );
   static const int singleStreamFlushIntervalBytes = 1024 * 1024; // 1 MB
   static const int singleStreamRangeChunkBytes = 1024 * 1024; // 1 MB
 
@@ -964,22 +980,41 @@ class RealMediaImporter implements MediaImporter {
   /// Wait before re-resolving and retrying a stream that answered HTTP 403.
   final Duration forbiddenRetryDelay;
 
+  /// When true, YouTube videos try the fast direct HTTP/DASH pipeline first
+  /// (with `mn=` mirror failover and dynamic work-stealing) and only fall back
+  /// to `yt-dlp` if the direct pipeline fails.
+  final bool preferDirectHttpForYouTube;
+
   RealMediaImporter({
     http.Client? httpClient,
     MediaStorage? storage,
     AudioFormatConverter? converter,
     DashMuxer? muxer,
     MergedYouTubeVideoDownloader? mergedYouTubeDownloader,
-    this.connectTimeout = const Duration(seconds: 15),
-    this.readTimeout = const Duration(seconds: 30),
-    this.maxTransientRetries = 2,
+    this.connectTimeout = const Duration(seconds: 20),
+    this.readTimeout = const Duration(seconds: 45),
+    this.maxTransientRetries = 4,
     this.retryBaseDelay = const Duration(milliseconds: 600),
-    this.chunkRetryDelays = const [Duration(seconds: 1), Duration(seconds: 3)],
+    this.chunkRetryDelays = const [
+      Duration(seconds: 1),
+      Duration(seconds: 3),
+      Duration(seconds: 6),
+      Duration(seconds: 10),
+    ],
     this.defaultParallelChunks = 6,
     Future<Directory> Function()? temporaryDirectoryProvider,
     this.postIssuanceDelay = const Duration(seconds: 4),
     this.forbiddenRetryDelay = const Duration(seconds: 5),
-  }) : _http = httpClient ?? http.Client(),
+    this.preferDirectHttpForYouTube = false,
+  }) : _http =
+           httpClient ??
+           IOClient(
+             HttpClient()
+               ..maxConnectionsPerHost = 32
+               ..autoUncompress = false
+               ..connectionTimeout = connectTimeout
+               ..idleTimeout = const Duration(seconds: 30),
+           ),
        _storage = storage ?? AndroidMediaStorage(),
        _converter = converter ?? AndroidAudioFormatConverter(),
        _muxer = muxer ?? FFmpegDashMuxer(fallback: AndroidDashMuxer()),
@@ -1311,9 +1346,10 @@ class RealMediaImporter implements MediaImporter {
 
     final workDir = await _storage.privateImportDirectory();
     Object? ytdlpPrimaryFailure;
-    StackTrace? ytdlpPrimaryStack;
 
-    if (isYouTube && format.mediaKind != MediaTrackKind.audio) {
+    if (isYouTube &&
+        format.mediaKind != MediaTrackKind.audio &&
+        !preferDirectHttpForYouTube) {
       final downloader = _mergedYouTubeDownloader;
       if (downloader != null) {
         try {
@@ -1331,10 +1367,9 @@ class RealMediaImporter implements MediaImporter {
           );
         } on DownloadCancelledException {
           rethrow;
-        } catch (error, stack) {
+        } catch (error) {
           if (isCancelled()) throw const DownloadCancelledException();
           ytdlpPrimaryFailure = error;
-          ytdlpPrimaryStack = stack;
           ImportLogger.logError(
             jobId: jobId,
             stage: 'downloading',
@@ -1348,6 +1383,9 @@ class RealMediaImporter implements MediaImporter {
     }
 
     if (format.needsMux) {
+      final ytdlpAlreadyFailedDownload =
+          ytdlpPrimaryFailure is ImportException &&
+          ytdlpPrimaryFailure.failure.code == ImportErrorCode.conversionFailed;
       try {
         return await _importDashMux(
           source: source,
@@ -1362,13 +1400,21 @@ class RealMediaImporter implements MediaImporter {
           refreshFormat: refreshFormat,
           onMuxProgress: onMuxProgress,
           onSaveProgress: onSaveProgress,
+          allowYtDlpMuxFallback: !ytdlpAlreadyFailedDownload,
         );
       } catch (fallbackError, fallbackStack) {
         if (ytdlpPrimaryFailure != null) {
-          Error.throwWithStackTrace(
-            ytdlpPrimaryFailure,
-            ytdlpPrimaryStack ?? fallbackStack,
+          ImportLogger.logError(
+            jobId: jobId,
+            stage: 'downloading',
+            operation: 'youtube_http_fallback_failed_after_ytdlp',
+            sourceType: source.type.wireName,
+            error: fallbackError,
           );
+          if (ytdlpPrimaryFailure is ImportException &&
+              fallbackError is! ImportException) {
+            Error.throwWithStackTrace(ytdlpPrimaryFailure, fallbackStack);
+          }
         }
         Error.throwWithStackTrace(fallbackError, fallbackStack);
       }
@@ -1488,12 +1534,15 @@ class RealMediaImporter implements MediaImporter {
       await _safeDelete(rawTempFile);
       await _safeDelete(convertedTempFile);
       if (ytdlpPrimaryFailure != null) {
-        Error.throwWithStackTrace(
-          ytdlpPrimaryFailure,
-          ytdlpPrimaryStack ?? stack,
+        ImportLogger.logError(
+          jobId: jobId,
+          stage: 'downloading',
+          operation: 'youtube_http_fallback_failed_after_ytdlp',
+          sourceType: source.type.wireName,
+          error: error,
         );
       }
-      rethrow;
+      Error.throwWithStackTrace(error, stack);
     }
   }
 
@@ -1617,8 +1666,7 @@ class RealMediaImporter implements MediaImporter {
           if (percent < 0) return;
           final rawPercent = percent.clamp(0.0, 100.0).toDouble();
           if (eta != null) lastEtaSeconds = eta.inMilliseconds / 1000.0;
-          if (rawPercent < segmentLastPercent - 1.0 ||
-              (rawPercent <= 0.5 && segmentLastPercent >= 5.0)) {
+          if (rawPercent <= 5.0 && segmentLastPercent >= 25.0) {
             if (segmentIndex < expectedDownloadSegments - 1) {
               segmentIndex++;
             }
@@ -1633,7 +1681,9 @@ class RealMediaImporter implements MediaImporter {
       );
     } catch (_) {
       for (final file in cacheDir.listSync().whereType<File>()) {
-        if (file.path.startsWith(basePath)) await _safeDelete(file);
+        if (file.path == '$basePath.mp4' || file.path.startsWith('$basePath.')) {
+          await _safeDelete(file);
+        }
       }
       rethrow;
     }
@@ -1823,8 +1873,12 @@ class RealMediaImporter implements MediaImporter {
     var refreshCount = 0;
     var transientRetries = 0;
     var parallelFallbackUsed = false;
+    final mirrorCandidates = YouTubeUrlUtils.alternateGoogleVideoUris(
+      effectiveUri,
+    );
+    var mirrorIndex = 0;
     const maxRefreshAttempts = 1;
-    const maxOuterTransientRetries = 1;
+    const maxOuterTransientRetries = 2;
 
     while (true) {
       try {
@@ -1933,6 +1987,23 @@ class RealMediaImporter implements MediaImporter {
         // 410 Gone is the same class of failure as 403 for signed media URLs:
         // the issued URL is no longer valid and must be re-resolved.
         final sourceRejected = status == 403 || status == 410;
+
+        if (sourceRejected && mirrorIndex < mirrorCandidates.length) {
+          final nextMirror = mirrorCandidates[mirrorIndex++];
+          effectiveUri = nextMirror;
+          ImportLogger.logInfo(
+            jobId: jobId,
+            stage: 'downloading',
+            operation: 'googlevideo_mirror_failover',
+            sourceType: sourceType,
+            httpStatus: status,
+            message:
+                'streamType=$streamKind mirrorIndex=$mirrorIndex '
+                'totalMirrors=${mirrorCandidates.length}',
+          );
+          speedDetector.resetForRetry();
+          continue;
+        }
 
         if (sourceRejected && isYouTube) {
           if (refreshCount >= maxRefreshAttempts) {
@@ -2078,6 +2149,7 @@ class RealMediaImporter implements MediaImporter {
     refreshFormat,
     void Function(double progress)? onMuxProgress,
     void Function(double progress)? onSaveProgress,
+    bool allowYtDlpMuxFallback = true,
   }) async {
     final muxPipelineClock = Stopwatch()..start();
     final audioUrl = (format.muxAudioUrl ?? '').trim();
@@ -2153,6 +2225,7 @@ class RealMediaImporter implements MediaImporter {
       estimatedBytes: audioEstimate,
     );
 
+    var keepPartsForMuxRetry = false;
     try {
       onStageChanged(ImporterStage.downloading);
       ImportLogger.logInfo(
@@ -2163,73 +2236,112 @@ class RealMediaImporter implements MediaImporter {
         message:
             'videoEstimate=${videoEstimate ?? -1} audioEstimate=${audioEstimate ?? -1}',
       );
-      await _downloadStreamToPart(
-        initialUri: videoUri,
-        partFile: videoPart,
-        supportsRange: source.supportsRange,
-        estimatedBytes: videoEstimate,
-        headers: videoHeaders,
-        jobId: jobId,
-        sourceType: source.type.wireName,
-        isYouTube: isYouTube,
-        applyIssuanceDelay: true,
-        currentFormat: format,
-        refreshFormat: refreshFormat,
-        onProgress: (p) {
-          onProgress(
-            DownloadProgress(
-              bytesReceived: p.bytesReceived,
-              totalBytes: combinedEstimate,
-              bytesPerSecond: p.bytesPerSecond,
-              estimatedRemaining: p.estimatedRemaining,
-            ),
-          );
-        },
-        isCancelled: isCancelled,
-        streamKind: 'video-only',
-        isVideoStream: true,
-      );
-      if (isCancelled()) throw const DownloadCancelledException();
-      await _finalizeDownloadedPart(partFile: videoPart, target: videoFile);
+      final videoAlreadyComplete =
+          await videoFile.exists() && await videoFile.length() > 0;
+      if (videoAlreadyComplete) {
+        final existingBytes = await videoFile.length();
+        ImportLogger.logInfo(
+          jobId: jobId,
+          stage: 'downloading',
+          operation: 'dash_reuse_completed_video_part',
+          sourceType: source.type.wireName,
+          message: 'bytes=$existingBytes',
+        );
+        onProgress(
+          DownloadProgress(
+            bytesReceived: existingBytes,
+            totalBytes: combinedEstimate ?? existingBytes,
+          ),
+        );
+      } else {
+        await _downloadStreamToPart(
+          initialUri: videoUri,
+          partFile: videoPart,
+          supportsRange: source.supportsRange,
+          estimatedBytes: videoEstimate,
+          headers: videoHeaders,
+          jobId: jobId,
+          sourceType: source.type.wireName,
+          isYouTube: isYouTube,
+          applyIssuanceDelay: true,
+          currentFormat: format,
+          refreshFormat: refreshFormat,
+          onProgress: (p) {
+            onProgress(
+              DownloadProgress(
+                bytesReceived: p.bytesReceived,
+                totalBytes: combinedEstimate,
+                bytesPerSecond: p.bytesPerSecond,
+                estimatedRemaining: p.estimatedRemaining,
+              ),
+            );
+          },
+          isCancelled: isCancelled,
+          streamKind: 'video-only',
+          isVideoStream: true,
+        );
+        if (isCancelled()) throw const DownloadCancelledException();
+        await _finalizeDownloadedPart(partFile: videoPart, target: videoFile);
+      }
 
       final actualVideoBytes = await videoFile.length();
       final videoDoneBytes = math.max(videoEstimate ?? 0, actualVideoBytes);
-      await _downloadStreamToPart(
-        initialUri: audioUri,
-        partFile: audioPart,
-        supportsRange: source.supportsRange,
-        estimatedBytes: audioEstimate,
-        headers: audioHeaders,
-        jobId: jobId,
-        sourceType: source.type.wireName,
-        isYouTube: isYouTube,
-        applyIssuanceDelay: false,
-        currentFormat: audioFormatOption,
-        refreshFormat: refreshFormat,
-        onProgress: (p) {
-          final audioTotal = p.totalBytes ?? audioEstimate;
-          final total =
-              combinedEstimate ??
-              (audioTotal != null ? videoDoneBytes + audioTotal : null);
-          final received = videoDoneBytes + p.bytesReceived;
-          onProgress(
-            DownloadProgress(
-              bytesReceived: received,
-              totalBytes: total,
-              progressFraction: total != null && total > 0
-                  ? (received / total).clamp(0.0, 1.0).toDouble()
-                  : p.progressFraction,
-              bytesPerSecond: p.bytesPerSecond,
-              estimatedRemaining: p.estimatedRemaining,
-            ),
-          );
-        },
-        isCancelled: isCancelled,
-        streamKind: 'audio-only',
-        isVideoStream: false,
-      );
-      if (isCancelled()) throw const DownloadCancelledException();
-      await _finalizeDownloadedPart(partFile: audioPart, target: audioFile);
+      final audioAlreadyComplete =
+          await audioFile.exists() && await audioFile.length() > 0;
+      if (audioAlreadyComplete) {
+        final existingAudio = await audioFile.length();
+        ImportLogger.logInfo(
+          jobId: jobId,
+          stage: 'downloading',
+          operation: 'dash_reuse_completed_audio_part',
+          sourceType: source.type.wireName,
+          message: 'bytes=$existingAudio',
+        );
+        onProgress(
+          DownloadProgress(
+            bytesReceived: videoDoneBytes + existingAudio,
+            totalBytes: combinedEstimate ?? (videoDoneBytes + existingAudio),
+            progressFraction: 1.0,
+          ),
+        );
+      } else {
+        await _downloadStreamToPart(
+          initialUri: audioUri,
+          partFile: audioPart,
+          supportsRange: source.supportsRange,
+          estimatedBytes: audioEstimate,
+          headers: audioHeaders,
+          jobId: jobId,
+          sourceType: source.type.wireName,
+          isYouTube: isYouTube,
+          applyIssuanceDelay: false,
+          currentFormat: audioFormatOption,
+          refreshFormat: refreshFormat,
+          onProgress: (p) {
+            final audioTotal = p.totalBytes ?? audioEstimate;
+            final total =
+                combinedEstimate ??
+                (audioTotal != null ? videoDoneBytes + audioTotal : null);
+            final received = videoDoneBytes + p.bytesReceived;
+            onProgress(
+              DownloadProgress(
+                bytesReceived: received,
+                totalBytes: total,
+                progressFraction: total != null && total > 0
+                    ? (received / total).clamp(0.0, 1.0).toDouble()
+                    : p.progressFraction,
+                bytesPerSecond: p.bytesPerSecond,
+                estimatedRemaining: p.estimatedRemaining,
+              ),
+            );
+          },
+          isCancelled: isCancelled,
+          streamKind: 'audio-only',
+          isVideoStream: false,
+        );
+        if (isCancelled()) throw const DownloadCancelledException();
+        await _finalizeDownloadedPart(partFile: audioPart, target: audioFile);
+      }
 
       onStageChanged(ImporterStage.muxing);
       ImportLogger.logInfo(
@@ -2261,7 +2373,7 @@ class RealMediaImporter implements MediaImporter {
         );
       } catch (muxError, muxStack) {
         final mergedDownloader = _mergedYouTubeDownloader;
-        if (!isYouTube || mergedDownloader == null) {
+        if (!allowYtDlpMuxFallback || !isYouTube || mergedDownloader == null) {
           Error.throwWithStackTrace(muxError, muxStack);
         }
         if (isCancelled()) throw const DownloadCancelledException();
@@ -2398,15 +2510,27 @@ class RealMediaImporter implements MediaImporter {
         mediaStoreUri: saved.mediaStoreUri,
         fileSizeBytes: saved.fileSizeBytes,
       );
-    } catch (_) {
+    } catch (error) {
       await _safeDelete(muxedFile);
+      // Keep verified video/audio streams on disk for retryable mux failures
+      // so the next retry re-runs muxing without re-downloading gigabytes.
+      if (error is ImportException && error.failure.isRetryable) {
+        final hasVideo = await videoFile.exists() && await videoFile.length() > 0;
+        final hasAudio = await audioFile.exists() && await audioFile.length() > 0;
+        keepPartsForMuxRetry = hasVideo && hasAudio;
+      }
       rethrow;
     } finally {
       await _safeDelete(ytDlpFallbackFile);
-      await _safeDelete(videoPart);
-      await _safeDelete(videoFile);
-      await _safeDelete(audioPart);
-      await _safeDelete(audioFile);
+      if (!keepPartsForMuxRetry) {
+        await _safeDelete(videoPart);
+        await _safeDelete(videoFile);
+        await _safeDelete(audioPart);
+        await _safeDelete(audioFile);
+      } else {
+        await _safeDelete(videoPart);
+        await _safeDelete(audioPart);
+      }
     }
   }
 
@@ -2546,6 +2670,42 @@ class RealMediaImporter implements MediaImporter {
     return _HeadProbeResult(finalUri: currentUri);
   }
 
+  /// Adaptive chunk plan for active parallel downloads:
+  /// - `< 4 MB`: keeps the classic `computeByteChunks` split (4 workers).
+  /// - `4 MB .. 32 MB`: ~2 MB Range chunks with up to 8 concurrent workers.
+  /// - `> 32 MB`: ~2 MB Range chunks (capped at 512 chunks) with up to 16
+  ///   concurrent workers so large `googlevideo` downloads stay in the fast
+  ///   burst window instead of sitting on a few throttled connections.
+  static ({List<ByteChunkRange> chunks, int workers}) computeParallelPlan(
+    int totalBytes, {
+    int targetChunks = 6,
+  }) {
+    if (totalBytes < parallelLargeFileThresholdBytes) {
+      final chunks = computeByteChunks(totalBytes, targetChunks: targetChunks);
+      return (chunks: chunks, workers: math.min(4, chunks.length));
+    }
+    var count = (totalBytes / parallelTargetChunkBytes).ceil();
+    final minWorkers = totalBytes >= parallelHugeFileThresholdBytes ? 16 : 8;
+    count = count.clamp(minWorkers, parallelMaxChunks);
+    count = math.min(count, totalBytes);
+    final baseSize = totalBytes ~/ count;
+    final remainder = totalBytes % count;
+    final chunks = <ByteChunkRange>[];
+    var offset = 0;
+    for (var i = 0; i < count; i++) {
+      final len = baseSize + (i < remainder ? 1 : 0);
+      chunks.add(
+        ByteChunkRange(index: i, start: offset, endExclusive: offset + len),
+      );
+      offset += len;
+    }
+    final workers = math.min(
+      math.min(minWorkers, maxConcurrentParallelWorkers),
+      chunks.length,
+    );
+    return (chunks: chunks, workers: workers);
+  }
+
   Future<void> _downloadParallelChunks({
     required Uri uri,
     required File partFile,
@@ -2556,12 +2716,28 @@ class RealMediaImporter implements MediaImporter {
     required void Function(DownloadProgress progress) onProgress,
     required bool Function() isCancelled,
   }) async {
-    final chunks = computeByteChunks(
+    final plan = computeParallelPlan(
       totalBytes,
       targetChunks: defaultParallelChunks,
     );
-    final chunkReceived = List<int>.filled(chunks.length, 0);
+    final mirrorUris = <Uri>[uri, ...YouTubeUrlUtils.alternateGoogleVideoUris(uri)];
+    final activeChunks = <_DynamicChunk>[
+      for (final c in plan.chunks)
+        _DynamicChunk(index: c.index, start: c.start, endExclusive: c.endExclusive),
+    ];
     final speedTracker = _SpeedTracker();
+    var maxReportedBytes = 0;
+    const minSplitBytes = 1024 * 1024; // 1 MB (aligned to 4 KB)
+    const splitAlign = 4096;
+    ImportLogger.logInfo(
+      jobId: jobId,
+      stage: 'downloading',
+      operation: 'parallel_plan',
+      sourceType: sourceType,
+      message:
+          'totalBytes=$totalBytes chunks=${activeChunks.length} '
+          'workers=${plan.workers} mirrors=${mirrorUris.length}',
+    );
 
     final raf = await partFile.open(mode: FileMode.write);
     try {
@@ -2569,13 +2745,17 @@ class RealMediaImporter implements MediaImporter {
 
       void emitAggregatedProgress() {
         var totalGot = 0;
-        for (final v in chunkReceived) {
-          totalGot += v;
+        for (final c in activeChunks) {
+          totalGot += c.written;
         }
-        final stats = speedTracker.update(totalGot, totalBytes: totalBytes);
+        if (totalGot > maxReportedBytes) {
+          maxReportedBytes = totalGot;
+        }
+        final reported = maxReportedBytes;
+        final stats = speedTracker.update(reported, totalBytes: totalBytes);
         onProgress(
           DownloadProgress(
-            bytesReceived: totalGot,
+            bytesReceived: reported,
             totalBytes: totalBytes,
             bytesPerSecond: stats.bps,
             estimatedRemaining: stats.eta,
@@ -2583,22 +2763,81 @@ class RealMediaImporter implements MediaImporter {
         );
       }
 
-      await Future.wait([
-        for (final chunk in chunks)
-          _downloadSingleChunkWithRetries(
-            uri: uri,
-            chunk: chunk,
-            raf: raf,
-            headers: headers,
-            jobId: jobId,
-            sourceType: sourceType,
-            isCancelled: isCancelled,
-            onChunkProgress: (receivedInChunk) {
-              chunkReceived[chunk.index] = receivedInChunk;
-              emitAggregatedProgress();
-            },
-          ),
-      ]);
+      // Dynamic work-stealing: once queued chunks are all assigned, a free
+      // worker splits the upper half of the largest in-flight chunk so slow
+      // tail connections never stall the download.
+      _DynamicChunk? nextChunkOrSteal() {
+        for (final c in activeChunks) {
+          if (!c.assigned && !c.done) {
+            c.assigned = true;
+            return c;
+          }
+        }
+        _DynamicChunk? donor;
+        var largestRemaining = 0;
+        for (final c in activeChunks) {
+          if (!c.assigned || c.done) continue;
+          final remaining = c.length - c.written;
+          if (remaining >= minSplitBytes && remaining > largestRemaining) {
+            largestRemaining = remaining;
+            donor = c;
+          }
+        }
+        if (donor == null) return null;
+        final rawSplit = donor.start + donor.written + (largestRemaining ~/ 2);
+        final aligned = (rawSplit ~/ splitAlign) * splitAlign;
+        if (aligned <= donor.start + donor.written ||
+            aligned >= donor.endExclusive) {
+          return null;
+        }
+        final upperEnd = donor.endExclusive;
+        donor.endExclusive = aligned;
+        final stolen = _DynamicChunk(
+          index: activeChunks.length,
+          start: aligned,
+          endExclusive: upperEnd,
+          assigned: true,
+        );
+        activeChunks.add(stolen);
+        return stolen;
+      }
+
+      final workerCount = plan.workers;
+      Object? firstError;
+      StackTrace? firstStack;
+
+      Future<void> runWorker() async {
+        while (firstError == null) {
+          final chunk = nextChunkOrSteal();
+          if (chunk == null) return;
+          try {
+            await _downloadSingleChunkWithRetries(
+              uri: uri,
+              mirrorUris: mirrorUris,
+              chunk: chunk,
+              raf: raf,
+              headers: headers,
+              jobId: jobId,
+              sourceType: sourceType,
+              isCancelled: isCancelled,
+              onChunkProgress: (receivedInChunk) {
+                chunk.written = receivedInChunk;
+                emitAggregatedProgress();
+              },
+            );
+            chunk.done = true;
+          } catch (e, st) {
+            firstError ??= e;
+            firstStack ??= st;
+            return;
+          }
+        }
+      }
+
+      await Future.wait([for (var w = 0; w < workerCount; w++) runWorker()]);
+      if (firstError != null && firstStack != null) {
+        Error.throwWithStackTrace(firstError!, firstStack!);
+      }
 
       await raf.flush();
     } finally {
@@ -2624,7 +2863,8 @@ class RealMediaImporter implements MediaImporter {
 
   Future<void> _downloadSingleChunkWithRetries({
     required Uri uri,
-    required ByteChunkRange chunk,
+    required List<Uri> mirrorUris,
+    required _DynamicChunk chunk,
     required RandomAccessFile raf,
     required Map<String, String> headers,
     required String jobId,
@@ -2635,10 +2875,16 @@ class RealMediaImporter implements MediaImporter {
     final maxAttempts = chunkRetryDelays.length + 1;
     Object? lastError;
     StackTrace? lastStack;
+    var resumeOffset = 0;
+    final mirrors = mirrorUris.isEmpty ? <Uri>[uri] : mirrorUris;
+    var activeMirrorIndex = 0;
 
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (isCancelled()) throw const DownloadCancelledException();
       if (attempt > 0) {
+        if (mirrors.length > 1) {
+          activeMirrorIndex = (activeMirrorIndex + 1) % mirrors.length;
+        }
         final delay = chunkRetryDelays[attempt - 1];
         ImportLogger.logInfo(
           jobId: jobId,
@@ -2646,25 +2892,58 @@ class RealMediaImporter implements MediaImporter {
           operation: 'chunk_${chunk.index}_retry_$attempt',
           sourceType: sourceType,
           message:
-              'Retrying chunk ${chunk.index} (${chunk.start}-${chunk.endExclusive - 1}) after ${delay.inMilliseconds}ms',
+              'Retrying chunk ${chunk.index} (${chunk.start + resumeOffset}-${chunk.endExclusive - 1}) '
+              'mirror=$activeMirrorIndex/${mirrors.length} after ${delay.inMilliseconds}ms',
         );
         await Future<void>.delayed(delay);
         if (isCancelled()) throw const DownloadCancelledException();
       }
 
       try {
-        onChunkProgress(0);
-        await _executeChunkTransfer(
-          uri: uri,
-          chunk: chunk,
-          raf: raf,
-          headers: headers,
-          isCancelled: isCancelled,
-          onChunkProgress: onChunkProgress,
-        );
+        await _parallelPermits.acquire();
+        int wrote;
+        try {
+          if (isCancelled()) throw const DownloadCancelledException();
+          wrote = await _executeChunkTransfer(
+            uri: mirrors[activeMirrorIndex],
+            chunk: chunk,
+            resumeOffset: resumeOffset,
+            raf: raf,
+            headers: headers,
+            isCancelled: isCancelled,
+            onChunkProgress: onChunkProgress,
+          );
+        } finally {
+          _parallelPermits.release();
+        }
+        resumeOffset = wrote;
         return;
       } on DownloadCancelledException {
         rethrow;
+      } on _ChunkTransferError catch (err) {
+        final shouldReset =
+            err.error is ImportException &&
+            ((err.error as ImportException).failure.debugMessage.contains(
+                  'Content-Range mismatch',
+                ) ||
+                (err.error as ImportException).failure.debugMessage.contains(
+                  'Expected 206 Partial Content',
+                ));
+        resumeOffset = shouldReset ? 0 : err.writtenInChunk;
+        if (shouldReset) onChunkProgress(0);
+        lastError = err.error;
+        lastStack = err.stackTrace;
+        if (err.error is ImportException) {
+          final e = err.error as ImportException;
+          if (!e.failure.isRetryable || attempt >= maxAttempts - 1) {
+            Error.throwWithStackTrace(e, err.stackTrace);
+          }
+        } else {
+          final mapped = _mapUnexpectedDownloadError(err.error, err.stackTrace);
+          if (!mapped.failure.isRetryable || attempt >= maxAttempts - 1) {
+            throw mapped;
+          }
+        }
       } on ImportException catch (e, st) {
         lastError = e;
         lastStack = st;
@@ -2686,21 +2965,29 @@ class RealMediaImporter implements MediaImporter {
     }
   }
 
-  Future<void> _executeChunkTransfer({
+  Future<int> _executeChunkTransfer({
     required Uri uri,
-    required ByteChunkRange chunk,
+    required _DynamicChunk chunk,
+    int resumeOffset = 0,
     required RandomAccessFile raf,
     required Map<String, String> headers,
     required bool Function() isCancelled,
     required void Function(int receivedInChunk) onChunkProgress,
   }) async {
+    final safeResume = resumeOffset.clamp(0, chunk.length).toInt();
+    final expectedStart = chunk.start + safeResume;
+    final expectedEnd = chunk.endExclusive - 1;
+    final remainingLength = chunk.length - safeResume;
+    if (remainingLength <= 0) return chunk.length;
+    final rangeHeader = 'bytes=$expectedStart-$expectedEnd';
+
     var currentUri = uri;
     http.StreamedResponse? response;
     for (var hop = 0; hop < 5; hop++) {
       final req = http.Request('GET', currentUri)
         ..followRedirects = false
         ..headers.addAll(headers)
-        ..headers['Range'] = chunk.httpRangeHeader;
+        ..headers['Range'] = rangeHeader;
       final streamed = await _http.send(req).timeout(connectTimeout);
       if (_isRedirect(streamed.statusCode)) {
         await streamed.stream.drain<void>();
@@ -2736,22 +3023,26 @@ class RealMediaImporter implements MediaImporter {
 
     if (response.statusCode != 206) {
       await response.stream.drain<void>();
-      throw ImportException(
-        ImportFailure(
-          code: ImportErrorCode.downloadInterrupted,
-          stage: 'downloading',
-          httpStatus: response.statusCode,
-          userMessage: 'لم يدعم الخادم طلب النطاق الجزئي (Range).',
-          debugMessage:
-              'Expected 206 Partial Content for chunk ${chunk.index}, got ${response.statusCode}',
-          originalExceptionType: 'HttpException',
-          isRetryable: true,
+      throw _ChunkTransferError(
+        ImportException(
+          ImportFailure(
+            code: ImportErrorCode.downloadInterrupted,
+            stage: 'downloading',
+            httpStatus: response.statusCode,
+            userMessage: 'لم يدعم الخادم طلب النطاق الجزئي (Range).',
+            debugMessage:
+                'Expected 206 Partial Content for chunk ${chunk.index}, got ${response.statusCode}',
+            originalExceptionType: 'HttpException',
+            isRetryable: true,
+          ),
         ),
+        StackTrace.current,
+        safeResume,
       );
     }
 
     // A 206 response is only usable when it describes exactly the requested
-    // byte range. Writing a mismatched range at chunk.start would silently
+    // byte range. Writing a mismatched range at expectedStart would silently
     // corrupt the file while still passing the size check.
     final contentRange = response.headers['content-range'];
     if (contentRange != null) {
@@ -2760,41 +3051,49 @@ class RealMediaImporter implements MediaImporter {
       if (match != null) {
         final start = int.tryParse(match.group(1) ?? '');
         final end = int.tryParse(match.group(2) ?? '');
-        if (start != chunk.start || end != chunk.endExclusive - 1) {
+        if (start != expectedStart || end != expectedEnd) {
           await response.stream.drain<void>();
-          throw ImportException(
-            ImportFailure(
-              code: ImportErrorCode.downloadInterrupted,
-              stage: 'downloading',
-              httpStatus: response.statusCode,
-              userMessage: 'استجابة النطاق من الخادم غير متوافقة مع الطلب.',
-              debugMessage:
-                  'Content-Range mismatch for chunk ${chunk.index}: '
-                  'requested ${chunk.httpRangeHeader}, '
-                  'got ${match.group(0)}',
-              originalExceptionType: 'HttpException',
-              isRetryable: true,
+          throw _ChunkTransferError(
+            ImportException(
+              ImportFailure(
+                code: ImportErrorCode.downloadInterrupted,
+                stage: 'downloading',
+                httpStatus: response.statusCode,
+                userMessage: 'استجابة النطاق من الخادم غير متوافقة مع الطلب.',
+                debugMessage:
+                    'Content-Range mismatch for chunk ${chunk.index}: '
+                    'requested $rangeHeader, '
+                    'got ${match.group(0)}',
+                originalExceptionType: 'HttpException',
+                isRetryable: true,
+              ),
             ),
+            StackTrace.current,
+            safeResume,
           );
         }
       }
     }
 
-    var writtenInChunk = 0;
-    var writePos = chunk.start;
+    var writtenInChunk = safeResume;
+    var writePos = expectedStart;
     final buffer = BytesBuilder(copy: false);
     final completer = Completer<void>();
     late StreamSubscription<List<int>> sub;
     Timer? idleTimer;
 
+    final chunkIdle = readTimeout < parallelChunkIdleTimeout
+        ? readTimeout
+        : parallelChunkIdleTimeout;
+
     void resetIdleTimer() {
       idleTimer?.cancel();
-      idleTimer = Timer(readTimeout, () {
+      idleTimer = Timer(chunkIdle, () {
         if (!completer.isCompleted) {
           completer.completeError(
             TimeoutException(
               'Chunk ${chunk.index} read timed out',
-              readTimeout,
+              chunkIdle,
             ),
           );
           unawaited(sub.cancel());
@@ -2805,8 +3104,16 @@ class RealMediaImporter implements MediaImporter {
     void flushBufferSync() {
       if (buffer.isEmpty) return;
       final data = buffer.takeBytes();
+      // Read chunk.length dynamically because a free worker may have stolen
+      // the upper half of this chunk while bytes were in flight.
       final remainingAllowed = chunk.length - writtenInChunk;
-      if (remainingAllowed <= 0) return;
+      if (remainingAllowed <= 0) {
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
+        unawaited(sub.cancel());
+        return;
+      }
       final slice = data.length > remainingAllowed
           ? Uint8List.sublistView(data, 0, remainingAllowed)
           : data;
@@ -2815,6 +3122,13 @@ class RealMediaImporter implements MediaImporter {
       writePos += slice.length;
       writtenInChunk += slice.length;
       onChunkProgress(writtenInChunk);
+      if (writtenInChunk >= chunk.length) {
+        idleTimer?.cancel();
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
+        unawaited(sub.cancel());
+      }
     }
 
     resetIdleTimer();
@@ -2830,7 +3144,7 @@ class RealMediaImporter implements MediaImporter {
         }
         resetIdleTimer();
         buffer.add(data);
-        if (buffer.length >= singleStreamBufferBytes) {
+        if (buffer.length >= parallelFlushBufferBytes) {
           flushBufferSync();
         }
       },
@@ -2856,24 +3170,35 @@ class RealMediaImporter implements MediaImporter {
       cancelOnError: true,
     );
 
-    await completer.future;
+    try {
+      await completer.future;
+    } on DownloadCancelledException {
+      rethrow;
+    } catch (error, st) {
+      throw _ChunkTransferError(error, st, writtenInChunk);
+    }
 
     if (writtenInChunk != chunk.length) {
-      throw ImportException(
-        ImportFailure(
-          code: writtenInChunk == 0
-              ? ImportErrorCode.networkUnavailable
-              : ImportErrorCode.downloadInterrupted,
-          stage: 'downloading',
-          userMessage:
-              'انقطع تنزيل جزء من الملف ($writtenInChunk / ${chunk.length}).',
-          debugMessage:
-              'Chunk ${chunk.index} incomplete: wrote $writtenInChunk of ${chunk.length} bytes',
-          originalExceptionType: 'HttpException',
-          isRetryable: true,
+      throw _ChunkTransferError(
+        ImportException(
+          ImportFailure(
+            code: writtenInChunk == 0
+                ? ImportErrorCode.networkUnavailable
+                : ImportErrorCode.downloadInterrupted,
+            stage: 'downloading',
+            userMessage:
+                'انقطع تنزيل جزء من الملف ($writtenInChunk / ${chunk.length}).',
+            debugMessage:
+                'Chunk ${chunk.index} incomplete: wrote $writtenInChunk of ${chunk.length} bytes',
+            originalExceptionType: 'HttpException',
+            isRetryable: true,
+          ),
         ),
+        StackTrace.current,
+        writtenInChunk,
       );
     }
+    return writtenInChunk;
   }
 
   Future<void> _downloadWithRetries({
@@ -3325,16 +3650,36 @@ class RealMediaImporter implements MediaImporter {
         ),
       );
     }
-    if (error is SocketException ||
-        error is HandshakeException ||
-        error is http.ClientException ||
-        text.contains('SocketException') ||
-        text.contains('ClientException')) {
+    if (error is HandshakeException || lower.contains('certificate')) {
       return ImportException(
         ImportFailure(
           code: ImportErrorCode.networkUnavailable,
           stage: 'downloading',
-          userMessage: 'تعذر الوصول إلى المصدر. تحقق من الاتصال.',
+          userMessage: 'تعذر إنشاء اتصال آمن (TLS) مع الخادم.',
+          debugMessage: text,
+          originalExceptionType: error.runtimeType.toString(),
+          isRetryable: true,
+          stackTrace: st.toString(),
+        ),
+      );
+    }
+    if (error is SocketException ||
+        error is http.ClientException ||
+        text.contains('SocketException') ||
+        text.contains('ClientException')) {
+      final userMsg = lower.contains('failed host lookup') ||
+              lower.contains('no address associated')
+          ? 'تعذر العثور على الخادم (تحقق من DNS أو الإنترنت).'
+          : lower.contains('connection reset')
+          ? 'انقطع الاتصال بالخادم أثناء التنزيل. ستتم إعادة المحاولة.'
+          : lower.contains('connection refused')
+          ? 'رفض الخادم الاتصال.'
+          : 'تعذر الوصول إلى المصدر. تحقق من الاتصال.';
+      return ImportException(
+        ImportFailure(
+          code: ImportErrorCode.networkUnavailable,
+          stage: 'downloading',
+          userMessage: userMsg,
           debugMessage: text,
           originalExceptionType: error.runtimeType.toString(),
           isRetryable: true,
@@ -3524,6 +3869,59 @@ class RealMediaImporter implements MediaImporter {
   }
 }
 
+class _DynamicChunk {
+  final int index;
+  final int start;
+  int endExclusive;
+  int written = 0;
+  bool assigned;
+  bool done = false;
+
+  _DynamicChunk({
+    required this.index,
+    required this.start,
+    required this.endExclusive,
+    this.assigned = false,
+  });
+
+  int get length => endExclusive - start;
+}
+
+class _AsyncPermitPool {
+  final int maxPermits;
+  int _inUse = 0;
+  final List<Completer<void>> _waiters = [];
+
+  _AsyncPermitPool(this.maxPermits);
+
+  Future<void> acquire() {
+    if (_inUse < maxPermits) {
+      _inUse++;
+      return Future<void>.value();
+    }
+    final completer = Completer<void>();
+    _waiters.add(completer);
+    return completer.future;
+  }
+
+  void release() {
+    if (_waiters.isNotEmpty) {
+      final next = _waiters.removeAt(0);
+      next.complete();
+      return;
+    }
+    if (_inUse > 0) _inUse--;
+  }
+}
+
+class _ChunkTransferError {
+  final Object error;
+  final StackTrace stackTrace;
+  final int writtenInChunk;
+
+  const _ChunkTransferError(this.error, this.stackTrace, this.writtenInChunk);
+}
+
 class _HeadProbeResult {
   final Uri finalUri;
   final int? contentLength;
@@ -3588,6 +3986,9 @@ String _userAgentKind(Map<String, String> headers) {
     }
   }
   if (ua.isEmpty) return 'none';
+  if (ua.contains('visionos')) {
+    return 'visionos';
+  }
   if (ua.contains('com.google.android') || ua.contains('android')) {
     return 'android';
   }

@@ -17,7 +17,7 @@ Future<void> showVideoClassificationEditor(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceContainerHigh,
+    backgroundColor: context.colors.surfaceContainerHigh,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
@@ -116,16 +116,16 @@ class _VideoClassificationEditorState
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.outlineVariant,
+                    color: context.colors.outlineVariant,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'تنظيم الفيديو',
                 style: TextStyle(
-                  color: AppColors.onSurface,
+                  color: context.colors.onSurface,
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
                 ),
@@ -135,8 +135,8 @@ class _VideoClassificationEditorState
                 widget.video.effectiveTitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.onSurfaceVariant,
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
                   fontSize: 13,
                 ),
               ),
@@ -204,9 +204,9 @@ class _VideoClassificationEditorState
                           onPressed: () => setState(() {
                             _series.text = name;
                           }),
-                          backgroundColor: AppColors.surfaceContainer,
-                          side: const BorderSide(
-                            color: AppColors.outlineVariant,
+                          backgroundColor: context.colors.surfaceContainer,
+                          side: BorderSide(
+                            color: context.colors.outlineVariant,
                           ),
                         ),
                     ],
@@ -244,12 +244,12 @@ class _VideoClassificationEditorState
                 ),
               ],
               if (_type == VideoClassificationType.unclassified)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),
                   child: Text(
                     'سيبقى الفيديو في قسم «غير مصنف» ويمكنك تنظيمه لاحقًا.',
                     style: TextStyle(
-                      color: AppColors.onSurfaceVariant,
+                      color: context.colors.onSurfaceVariant,
                       fontSize: 13,
                       height: 1.5,
                     ),
@@ -259,7 +259,7 @@ class _VideoClassificationEditorState
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 12),
+                  style: TextStyle(color: context.colors.error, fontSize: 12),
                 ),
               ],
               const SizedBox(height: 14),
@@ -276,8 +276,8 @@ class _VideoClassificationEditorState
                       icon: const Icon(Icons.restart_alt_rounded, size: 17),
                       label: const Text('إعادة تعيين'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.onSurfaceVariant,
-                        side: const BorderSide(color: AppColors.outlineVariant),
+                        foregroundColor: context.colors.onSurfaceVariant,
+                        side: BorderSide(color: context.colors.outlineVariant),
                         visualDensity: VisualDensity.compact,
                       ),
                     ),
@@ -311,26 +311,26 @@ class _VideoClassificationEditorState
       inputFormatters: digitsOnly
           ? [FilteringTextInputFormatter.digitsOnly]
           : null,
-      style: const TextStyle(color: AppColors.onSurface, fontSize: 13),
+      style: TextStyle(color: context.colors.onSurface, fontSize: 13),
       decoration: InputDecoration(
         labelText: tr(context, label),
-        labelStyle: const TextStyle(
-          color: AppColors.onSurfaceVariant,
+        labelStyle: TextStyle(
+          color: context.colors.onSurfaceVariant,
           fontSize: 13,
         ),
         filled: true,
-        fillColor: AppColors.surfaceContainer,
+        fillColor: context.colors.surfaceContainer,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 10,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.outlineVariant),
+          borderSide: BorderSide(color: context.colors.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.primary),
+          borderSide: BorderSide(color: context.colors.primary),
         ),
       ),
     );
@@ -426,18 +426,22 @@ class _TypeChip extends StatelessWidget {
       avatar: Icon(
         icon,
         size: 16,
-        color: selected ? AppColors.primary : AppColors.onSurfaceVariant,
+        color: selected
+            ? context.colors.primary
+            : context.colors.onSurfaceVariant,
       ),
       label: Text(label),
       labelStyle: TextStyle(
-        color: selected ? AppColors.primary : AppColors.onSurface,
+        color: selected ? context.colors.primary : context.colors.onSurface,
         fontSize: 13,
         fontWeight: FontWeight.w500,
       ),
-      selectedColor: AppColors.primaryContainer.withValues(alpha: 0.25),
-      backgroundColor: AppColors.surfaceContainer,
+      selectedColor: context.colors.primaryContainer.withValues(alpha: 0.25),
+      backgroundColor: context.colors.surfaceContainer,
       side: BorderSide(
-        color: selected ? AppColors.primary : AppColors.outlineVariant,
+        color: selected
+            ? context.colors.primary
+            : context.colors.outlineVariant,
       ),
       showCheckmark: false,
     );

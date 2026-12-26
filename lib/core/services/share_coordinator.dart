@@ -7,12 +7,33 @@ import 'package:voxa/app/localization/localized_text.dart';
 import '../../features/import/screens/import_center_screen.dart';
 import '../../providers/import_provider.dart';
 import '../../providers/settings_provider.dart';
+import 'foreground_import_notifications.dart';
 import 'import_logger.dart';
 import 'share_intent_service.dart';
 
 /// Connects incoming share-sheet intents (cold start, warm start, text URLs,
-/// local audio/video files, and multi-item shares) to [ImportProvider].
+/// local audio/video files, and multi-item shares) and notification taps to
+/// [ImportProvider] and [ImportCenterScreen].
 class ShareIntentCoordinator {
+  /// Tracks whether the launch splash screen is currently visible so incoming
+  /// shares or notification taps skip straight to HomeShell + ImportCenter
+  /// instead of being overwritten by the splash replacement transition.
+  static bool splashActive = false;
+  static VoidCallback? onSkipSplash;
+  static bool _pendingOpenOnSplashExit = false;
+
+  static bool consumePendingImportOpen() {
+    final value = _pendingOpenOnSplashExit;
+    _pendingOpenOnSplashExit = false;
+    return value;
+  }
+
+  static void markImportRouteOpen(bool open) {
+    _routeOpen = open;
+  }
+
+  static bool _routeOpen = false;
+
   final ShareIntentService service;
   final ImportProvider imports;
   final SettingsProvider settings;
@@ -20,8 +41,8 @@ class ShareIntentCoordinator {
   final GlobalKey<ScaffoldMessengerState> messengerKey;
 
   StreamSubscription<List<SharedMediaInput>>? _subscription;
+  StreamSubscription<void>? _notificationOpenSub;
   bool _started = false;
-  bool _routeOpen = false;
 
   ShareIntentCoordinator({
     required this.service,
@@ -47,6 +68,15 @@ class ShareIntentCoordinator {
       },
     );
 
+    _notificationOpenSub = ForegroundImportNotifications.openImportRequests
+        .listen((_) => openImportCenter());
+
+    unawaited(
+      ForegroundImportNotifications.consumePendingOpenImport().then((open) {
+        if (open) openImportCenter();
+      }),
+    );
+
     final initial = await service.initialSharedItems();
     if (initial.isNotEmpty) {
       await _handle(initial);
@@ -55,7 +85,7 @@ class ShareIntentCoordinator {
 
   Future<void> _handle(List<SharedMediaInput> items) async {
     if (items.isEmpty) return;
-    _openImportCenter();
+    openImportCenter();
     final results = await imports.handleSharedInputs(
       items,
       autoStartDirect: settings.settings.importAutoStartOnShare,
@@ -78,13 +108,27 @@ class ShareIntentCoordinator {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
+        SnackBar(
+          duration: Duration(seconds: 2),
+          persist: false,
+          behavior: SnackBarBehavior.floating,
+          content: Text(message),
+        ),
       );
   }
 
-  void _openImportCenter() {
+  void openImportCenter() {
+    if (splashActive) {
+      _pendingOpenOnSplashExit = true;
+      onSkipSplash?.call();
+      return;
+    }
     final navigator = navigatorKey.currentState;
-    if (navigator == null || _routeOpen) return;
+    if (navigator == null) {
+      _pendingOpenOnSplashExit = true;
+      return;
+    }
+    if (_routeOpen) return;
     _routeOpen = true;
     navigator
         .push(MaterialPageRoute(builder: (_) => const ImportCenterScreen()))
@@ -94,5 +138,7 @@ class ShareIntentCoordinator {
   Future<void> dispose() async {
     await _subscription?.cancel();
     _subscription = null;
+    await _notificationOpenSub?.cancel();
+    _notificationOpenSub = null;
   }
 }

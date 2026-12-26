@@ -2463,6 +2463,226 @@ void main() {
       expect(File(res.filePath).readAsBytesSync(), fullPayload);
     });
 
+    test('parallel chunk retry resumes from written offset and keeps progress monotonic', () async {
+      const totalBytes = 1200000;
+      final fullPayload = Uint8List.fromList(
+        List<int>.generate(totalBytes, (i) => (i * 7) & 0xFF),
+      );
+      final chunk0Ranges = <String>[];
+      var chunk0Attempts = 0;
+
+      final client = _StubHttpClient((req) async {
+        if (req.method == 'HEAD') {
+          return _streamResponse(
+            statusCode: 200,
+            headers: {
+              'content-type': 'video/mp4',
+              'content-length': '$totalBytes',
+              'accept-ranges': 'bytes',
+            },
+          );
+        }
+        final range = req.headers['Range'] ?? '';
+        final match = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(range);
+        if (match == null) return _streamResponse(statusCode: 400);
+        final start = int.parse(match.group(1)!);
+        final end = int.parse(match.group(2)!);
+        if (end < 300000) {
+          chunk0Ranges.add(range);
+          chunk0Attempts++;
+          if (chunk0Attempts == 1) {
+            final partial = fullPayload.sublist(start, start + 150000);
+            return _streamResponse(
+              statusCode: 206,
+              headers: {
+                'content-type': 'video/mp4',
+                'content-range': 'bytes $start-$end/$totalBytes',
+                'content-length': '${end - start + 1}',
+              },
+              chunks: [partial],
+            );
+          }
+        }
+        final slice = fullPayload.sublist(start, end + 1);
+        return _streamResponse(
+          statusCode: 206,
+          headers: {
+            'content-type': 'video/mp4',
+            'content-range': 'bytes $start-$end/$totalBytes',
+            'content-length': '${slice.length}',
+          },
+          chunks: [slice],
+        );
+      });
+
+      final importer = RealMediaImporter(
+        httpClient: client,
+        storage: storage,
+        chunkRetryDelays: const [Duration(milliseconds: 5)],
+      );
+
+      const format = MediaFormatOption(
+        id: MediaFormatId.mp4,
+        label: 'MP4',
+        extension: 'mp4',
+        mediaKind: MediaTrackKind.video,
+        estimatedBytes: totalBytes,
+        downloadUrl: 'https://cdn.example.com/big-video.mp4',
+        mimeType: 'video/mp4',
+      );
+      const source = ResolvedMediaSource(
+        type: MediaSourceType.directMediaUrl,
+        rawInput: 'https://cdn.example.com/big-video.mp4',
+        normalizedUrl: 'https://cdn.example.com/big-video.mp4',
+        title: 'Resumed Video',
+        author: 'CDN',
+        contentLength: totalBytes,
+        supportsRange: true,
+        isDownloadable: true,
+        formatOptions: [format],
+      );
+
+      final progressEvents = <DownloadProgress>[];
+      final res = await importer.importMedia(
+        source: source,
+        format: format,
+        jobId: 'job-chunk-resume',
+        onProgress: progressEvents.add,
+        onStageChanged: (_) {},
+        isCancelled: () => false,
+        saveToShared: false,
+      );
+
+      expect(chunk0Ranges, ['bytes=0-299999', 'bytes=150000-299999']);
+      for (var i = 1; i < progressEvents.length; i++) {
+        expect(
+          progressEvents[i].bytesReceived,
+          greaterThanOrEqualTo(progressEvents[i - 1].bytesReceived),
+        );
+      }
+      expect(progressEvents.last.bytesReceived, totalBytes);
+      expect(File(res.filePath).readAsBytesSync(), fullPayload);
+    });
+
+    test('computeParallelPlan scales chunks and workers for large videos', () {
+      final small = RealMediaImporter.computeParallelPlan(1200000);
+      expect(small.chunks.length, 4);
+      expect(small.workers, 4);
+
+      final medium = RealMediaImporter.computeParallelPlan(20 * 1024 * 1024);
+      expect(medium.chunks.length, 10);
+      expect(medium.workers, 8);
+
+      final huge = RealMediaImporter.computeParallelPlan(1159263031);
+      expect(huge.chunks.length, 512);
+      expect(huge.workers, 16);
+      expect(huge.chunks.first.start, 0);
+      expect(huge.chunks.last.endExclusive, 1159263031);
+    });
+
+    test('concurrent parallel downloads share global permit cap and both succeed', () async {
+      const totalBytes = 40 * 1024 * 1024;
+      const samplePayload = [1, 2, 3, 4];
+      var activeRangeRequests = 0;
+      var peakRangeRequests = 0;
+
+      final client = _StubHttpClient((req) async {
+        if (req.method == 'HEAD') {
+          return _streamResponse(
+            statusCode: 200,
+            headers: {
+              'content-type': 'video/mp4',
+              'content-length': '$totalBytes',
+              'accept-ranges': 'bytes',
+            },
+          );
+        }
+        activeRangeRequests++;
+        if (activeRangeRequests > peakRangeRequests) {
+          peakRangeRequests = activeRangeRequests;
+        }
+        final match = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(
+          req.headers['Range'] ?? '',
+        );
+        final start = int.parse(match!.group(1)!);
+        final end = int.parse(match.group(2)!);
+        final len = end - start + 1;
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+        activeRangeRequests--;
+        final body = Uint8List(len);
+        for (var i = 0; i < len && i < samplePayload.length; i++) {
+          body[i] = samplePayload[i];
+        }
+        return _streamResponse(
+          statusCode: 206,
+          headers: {
+            'content-type': 'video/mp4',
+            'content-range': 'bytes $start-$end/$totalBytes',
+            'content-length': '$len',
+          },
+          chunks: [body],
+        );
+      });
+
+      final importer = RealMediaImporter(
+        httpClient: client,
+        storage: storage,
+      );
+
+      ResolvedMediaSource makeSource(String id) => ResolvedMediaSource(
+        type: MediaSourceType.directMediaUrl,
+        rawInput: 'https://cdn.example.com/$id.mp4',
+        normalizedUrl: 'https://cdn.example.com/$id.mp4',
+        title: 'Concurrent $id',
+        author: 'CDN',
+        contentLength: totalBytes,
+        supportsRange: true,
+        isDownloadable: true,
+        formatOptions: [
+          MediaFormatOption(
+            id: MediaFormatId.mp4,
+            label: 'MP4',
+            extension: 'mp4',
+            mediaKind: MediaTrackKind.video,
+            estimatedBytes: totalBytes,
+            downloadUrl: 'https://cdn.example.com/$id.mp4',
+            mimeType: 'video/mp4',
+          ),
+        ],
+      );
+
+      final s1 = makeSource('v1');
+      final s2 = makeSource('v2');
+      final results = await Future.wait([
+        importer.importMedia(
+          source: s1,
+          format: s1.formatOptions.first,
+          jobId: 'job-concurrent-1',
+          onProgress: (_) {},
+          onStageChanged: (_) {},
+          isCancelled: () => false,
+          saveToShared: false,
+        ),
+        importer.importMedia(
+          source: s2,
+          format: s2.formatOptions.first,
+          jobId: 'job-concurrent-2',
+          onProgress: (_) {},
+          onStageChanged: (_) {},
+          isCancelled: () => false,
+          saveToShared: false,
+        ),
+      ]);
+
+      expect(results, hasLength(2));
+      expect(results[0].fileSizeBytes, totalBytes);
+      expect(results[1].fileSizeBytes, totalBytes);
+      expect(
+        peakRangeRequests,
+        lessThanOrEqualTo(RealMediaImporter.maxGlobalParallelConnections),
+      );
+    });
+
     test('falls back to single-stream GET with stream headers when Accept-Ranges is absent', () async {
       const totalBytes = 300000; // >= 256 KB
       final payload = Uint8List.fromList(List<int>.filled(totalBytes, 42));
@@ -4713,6 +4933,274 @@ void main() {
       expect(report, contains('stream_speed_drop_telemetry'));
       expect(report, isNot(contains('TOPSECRET')));
       expect(report, isNot(contains('SIGSECRET')));
+    });
+  });
+
+  group('MDM-inspired download reliability upgrades', () {
+    late Directory tempDir;
+    late _FakeMediaStorage storage;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('voxa_mdm_test_');
+      storage = _FakeMediaStorage(tempDir);
+    });
+
+    tearDown(() async {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    test('alternateGoogleVideoUris builds mn= mirror hosts cleanly', () {
+      final primary = Uri.parse(
+        'https://rr1---sn-aaaa.googlevideo.com/videoplayback?mn=sn-aaaa,sn-bbbb,sn-cccc,invalid_host&sig=123',
+      );
+      final mirrors = YouTubeUrlUtils.alternateGoogleVideoUris(primary);
+      expect(mirrors.map((u) => u.host).toList(), [
+        'rr1---sn-bbbb.googlevideo.com',
+        'rr1---sn-cccc.googlevideo.com',
+      ]);
+      expect(mirrors.first.queryParameters['sig'], '123');
+
+      final nonGoogle = Uri.parse(
+        'https://cdn.example.com/video.mp4?mn=sn-a,sn-b',
+      );
+      expect(YouTubeUrlUtils.alternateGoogleVideoUris(nonGoogle), isEmpty);
+    });
+
+    test('rotates to googlevideo mn= mirror on 403 before refreshing URL', () async {
+      final payload = utf8.encode('MIRROR_AUDIO_OK_1234567890');
+      final requestedHosts = <String>[];
+      var refreshCalls = 0;
+
+      final client = _StubHttpClient((req) async {
+        requestedHosts.add(req.url.host);
+        if (req.url.host == 'rr1---sn-aaaa.googlevideo.com') {
+          return _streamResponse(statusCode: 403);
+        }
+        return _streamResponse(
+          statusCode: 200,
+          headers: {
+            'content-type': 'audio/mp4',
+            'content-length': '${payload.length}',
+          },
+          chunks: [payload],
+        );
+      });
+
+      final importer = RealMediaImporter(
+        httpClient: client,
+        storage: storage,
+        postIssuanceDelay: Duration.zero,
+        forbiddenRetryDelay: Duration.zero,
+      );
+      const url =
+          'https://rr1---sn-aaaa.googlevideo.com/videoplayback?mn=sn-aaaa,sn-bbbb&sig=secret';
+      const format = MediaFormatOption(
+        id: MediaFormatId.m4a,
+        label: 'M4A',
+        extension: 'm4a',
+        mediaKind: MediaTrackKind.audio,
+        downloadUrl: url,
+        mimeType: 'audio/mp4',
+      );
+      const source = ResolvedMediaSource(
+        type: MediaSourceType.youtubeLink,
+        rawInput: 'https://youtu.be/dQw4w9WgXcQ',
+        normalizedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        videoId: 'dQw4w9WgXcQ',
+        title: 'Mirror Audio',
+        isDownloadable: true,
+        supportsRange: false,
+        formatOptions: [format],
+      );
+
+      final result = await importer.importMedia(
+        source: source,
+        format: format,
+        jobId: 'job-mirror-failover',
+        onProgress: (_) {},
+        onStageChanged: (_) {},
+        isCancelled: () => false,
+        saveToShared: false,
+        refreshFormat: (_) async {
+          refreshCalls++;
+          return null;
+        },
+      );
+
+      expect(requestedHosts, [
+        'rr1---sn-aaaa.googlevideo.com',
+        'rr1---sn-bbbb.googlevideo.com',
+      ]);
+      expect(refreshCalls, 0);
+      expect(File(result.filePath).readAsBytesSync(), payload);
+    });
+
+    test('preferDirectHttpForYouTube skips yt-dlp primary on YouTube videos', () async {
+      final payload = utf8.encode('DIRECT_VIDEO_BYTES_123456');
+      final downloader = _FakeMergedYouTubeVideoDownloader();
+      final client = _StubHttpClient((req) async {
+        return _streamResponse(
+          statusCode: 200,
+          headers: {
+            'content-type': 'video/mp4',
+            'content-length': '${payload.length}',
+          },
+          chunks: [payload],
+        );
+      });
+
+      final importer = RealMediaImporter(
+        httpClient: client,
+        storage: storage,
+        mergedYouTubeDownloader: downloader,
+        preferDirectHttpForYouTube: true,
+        postIssuanceDelay: Duration.zero,
+      );
+      const format = MediaFormatOption(
+        id: MediaFormatId.mp4,
+        label: 'MP4 (720p)',
+        extension: 'mp4',
+        mediaKind: MediaTrackKind.video,
+        qualityLabel: '720p',
+        downloadUrl: 'https://cdn.example.com/direct.mp4',
+        mimeType: 'video/mp4',
+      );
+      const source = ResolvedMediaSource(
+        type: MediaSourceType.youtubeLink,
+        rawInput: 'https://youtu.be/dQw4w9WgXcQ',
+        normalizedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        videoId: 'dQw4w9WgXcQ',
+        title: 'Direct First Video',
+        isDownloadable: true,
+        supportsRange: false,
+        formatOptions: [format],
+      );
+
+      final result = await importer.importMedia(
+        source: source,
+        format: format,
+        jobId: 'job-direct-first',
+        onProgress: (_) {},
+        onStageChanged: (_) {},
+        isCancelled: () => false,
+        saveToShared: false,
+      );
+
+      expect(downloader.calls, 0);
+      expect(File(result.filePath).readAsBytesSync(), payload);
+    });
+
+    test('retryable mux failure retains DASH parts and retry skips re-downloading', () async {
+      final videoBytes = utf8.encode('VIDEO_BYTES');
+      final audioBytes = utf8.encode('AUDIO_BYTES');
+      var videoGets = 0;
+      var audioGets = 0;
+      var muxAttempt = 0;
+
+      final client = _StubHttpClient((req) async {
+        if (req.url.path.contains('v1080')) {
+          videoGets++;
+          return _streamResponse(
+            statusCode: 200,
+            headers: {
+              'content-type': 'video/mp4',
+              'content-length': '${videoBytes.length}',
+            },
+            chunks: [videoBytes],
+          );
+        }
+        audioGets++;
+        return _streamResponse(
+          statusCode: 200,
+          headers: {
+            'content-type': 'audio/mp4',
+            'content-length': '${audioBytes.length}',
+          },
+          chunks: [audioBytes],
+        );
+      });
+
+      final muxer = _FakeDashMuxer()
+        ..error = ImportException(
+          ImportFailure(
+            code: ImportErrorCode.conversionFailed,
+            stage: 'converting',
+            userMessage: 'فشل دمج مؤقت',
+            debugMessage: 'Transient mux failure',
+            originalExceptionType: 'FFmpegException',
+            isRetryable: true,
+          ),
+        );
+      muxer.onMux = () async {
+        muxAttempt++;
+        if (muxAttempt >= 2 && muxer.outputPath != null) {
+          await File(muxer.outputPath!).writeAsBytes(
+            [...videoBytes, ...audioBytes],
+            flush: true,
+          );
+        }
+      };
+
+      final importer = RealMediaImporter(
+        httpClient: client,
+        storage: storage,
+        muxer: muxer,
+        preferDirectHttpForYouTube: true,
+        postIssuanceDelay: Duration.zero,
+      );
+      const format = MediaFormatOption(
+        id: MediaFormatId.mp4,
+        label: 'MP4 (1080p)',
+        extension: 'mp4',
+        mediaKind: MediaTrackKind.video,
+        qualityLabel: '1080p',
+        needsMux: true,
+        downloadUrl: 'https://cdn.example.com/v1080.mp4',
+        muxAudioUrl: 'https://cdn.example.com/a128.m4a',
+        mimeType: 'video/mp4',
+      );
+      const source = ResolvedMediaSource(
+        type: MediaSourceType.youtubeLink,
+        rawInput: 'https://youtu.be/dQw4w9WgXcQ',
+        normalizedUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        videoId: 'dQw4w9WgXcQ',
+        title: 'Retained Mux Video',
+        isDownloadable: true,
+        supportsRange: false,
+        formatOptions: [format],
+      );
+
+      await expectLater(
+        () => importer.importMedia(
+          source: source,
+          format: format,
+          jobId: 'job-retain-mux',
+          onProgress: (_) {},
+          onStageChanged: (_) {},
+          isCancelled: () => false,
+          saveToShared: false,
+        ),
+        throwsA(isA<ImportException>()),
+      );
+      expect(videoGets, 1);
+      expect(audioGets, 1);
+
+      muxer.error = null;
+      final result = await importer.importMedia(
+        source: source,
+        format: format,
+        jobId: 'job-retain-mux',
+        onProgress: (_) {},
+        onStageChanged: (_) {},
+        isCancelled: () => false,
+        saveToShared: false,
+      );
+      expect(videoGets, 1);
+      expect(audioGets, 1);
+      expect(muxAttempt, 2);
+      expect(result.fileSizeBytes, greaterThan(0));
     });
   });
 }

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 
+import '../theme/tokens.dart';
+
 /// Track artwork loader with an in-memory, bounded cache.
 ///
 /// `QueryArtworkWidget` from `on_audio_query` is stateless and re-issues a
@@ -17,6 +19,10 @@ class TrackArtwork extends StatefulWidget {
   final ArtworkType type;
   final BoxFit fit;
   final Widget? placeholder;
+
+  /// Whether a resolved image fades in over its placeholder. Used only by the
+  /// player surfaces so list artwork never animates while scrolling.
+  final bool fadeIn;
 
   /// Explicit box size. `on_audio_query` returns artwork at `size: 300`; without
   /// a size the `Image` would take its intrinsic 300px width and overflow rows
@@ -32,6 +38,7 @@ class TrackArtwork extends StatefulWidget {
     this.placeholder,
     this.width,
     this.height,
+    this.fadeIn = false,
   });
 
   @override
@@ -124,7 +131,7 @@ class _TrackArtworkState extends State<TrackArtwork> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final decodeWidth = _decodeWidth(context, constraints);
-        return Image.memory(
+        final image = Image.memory(
           bytes,
           width: widget.width,
           height: widget.height,
@@ -132,6 +139,16 @@ class _TrackArtworkState extends State<TrackArtwork> {
           gaplessPlayback: true,
           filterQuality: FilterQuality.low,
           cacheWidth: decodeWidth,
+        );
+        if (!widget.fadeIn) return image;
+        final reduce = AppMotion.of(context).reduce;
+        return TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: reduce ? Duration.zero : AppDurations.medium,
+          curve: AppCurves.standard,
+          builder: (context, opacity, child) =>
+              Opacity(opacity: opacity, child: child),
+          child: image,
         );
       },
     );

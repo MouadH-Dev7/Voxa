@@ -73,6 +73,38 @@ class PlaylistsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Transfers favorites and playlist membership from one track id to
+  /// another. Used when duplicate library entries are merged into a keeper.
+  Future<void> replaceTrackId(int oldId, int newId) async {
+    if (oldId == newId) return;
+    var changed = false;
+    if (favorites.remove(oldId)) {
+      favorites.add(newId);
+      changed = true;
+    }
+    var playlistsChanged = false;
+    for (final p in playlists) {
+      final index = p.trackIds.indexOf(oldId);
+      if (index < 0) continue;
+      p.trackIds.removeWhere((id) => id == oldId);
+      if (!p.trackIds.contains(newId)) {
+        p.trackIds.insert(
+          index > p.trackIds.length ? p.trackIds.length : index,
+          newId,
+        );
+      }
+      playlistsChanged = true;
+    }
+    if (changed) {
+      await _storage.setFavoriteIds(favorites);
+      if (playlistsChanged) await _storage.savePlaylists(playlists);
+      notifyListeners();
+    } else if (playlistsChanged) {
+      await _storage.savePlaylists(playlists);
+      notifyListeners();
+    }
+  }
+
   /// Removes a deleted track from favorites and every playlist.
   Future<void> purgeTrack(int trackId) async {
     var changed = false;

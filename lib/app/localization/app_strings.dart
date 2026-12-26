@@ -27,6 +27,23 @@ class AppStrings {
     "????. ?????.": ["Your sound. Your world.", "Votre son. Votre monde."],
 
     "مكتبة الأصوات": ["Sound library", "Bibliothèque audio"],
+    "الخصوصية": ["Privacy", "Confidentialité"],
+    "التشغيل محلي بالكامل؛ وتُستخدم الشبكة فقط عند استيراد روابط أو YouTube بمبادرة منك":
+        [
+          "Playback is fully local; the network is only used when you import links or YouTube media",
+          "La lecture est entièrement locale ; le réseau n’est utilisé que lorsque vous importez des liens ou des médias YouTube",
+        ],
+    "إعادة ضبط الإعدادات": ["Reset settings", "Réinitialiser les paramètres"],
+    "إعادة الضبط": ["Reset", "Réinitialiser"],
+    "يعيد الإعدادات للافتراضي دون حذف مكتبتك أو قوائمك": [
+      "Restores default settings without deleting your library or playlists",
+      "Restaure les paramètres par défaut sans supprimer votre bibliothèque ni vos listes",
+    ],
+    "سيتم إعادة جميع الإعدادات إلى القيم الافتراضية دون المساس بالملفات أو المفضلة أو القوائم.":
+        [
+          "All settings will be restored to their defaults without affecting your files, favorites, or playlists.",
+          "Tous les paramètres seront rétablis par défaut sans affecter vos fichiers, favoris ou listes.",
+        ],
     "الأصوات": ["Sounds", "Sons"],
     "لا توجد أصوات لعرضها": ["No sounds to display", "Aucun son à afficher"],
     "لا توجد أصوات مفضلة بعد": [
@@ -87,7 +104,6 @@ class AppStrings {
       "Replay Gain",
       "Normalisation du volume (Replay Gain)",
     ],
-    "معدل الصوت (Equalizer)": ["Equalizer", "Égaliseur"],
     "مؤقت النوم": ["Sleep timer", "Minuterie de veille"],
     "مكتبة الملفات": ["Media library", "Bibliothèque de médias"],
     "مركز استيراد الوسائط": [
@@ -131,6 +147,71 @@ class AppStrings {
       "Confidentialité (100 % locale)",
     ],
     "عن تطبيق Voxa": ["About Voxa", "À propos de Voxa"],
+    "عن الشركة": ["About the company", "À propos de l’entreprise"],
+    "تعرّف على BM Software Solutions": [
+      "Meet BM Software Solutions",
+      "Découvrez BM Software Solutions",
+    ],
+    "اكتشف مشغل الوسائط ومزاياه": [
+      "Explore the media player and its features",
+      "Découvrez le lecteur multimédia et ses fonctionnalités",
+    ],
+    "صوتك. عالمك.": ["Your sound. Your world.", "Votre son. Votre monde."],
+    "يجمع Voxa مكتبة الصوت والفيديو في تجربة واحدة هادئة وسهلة الاستخدام.": [
+      "Voxa brings your audio and video library together in one calm, easy-to-use experience.",
+      "Voxa réunit votre bibliothèque audio et vidéo dans une expérience agréable et facile à utiliser.",
+    ],
+    "مكتبتك في مكان واحد": [
+      "Your library in one place",
+      "Votre bibliothèque au même endroit",
+    ],
+    "تصفّح ملفات الصوت على جهازك، ونظّم المفضلة وقوائم التشغيل بسهولة.": [
+      "Browse audio files on your device and easily organize favorites and playlists.",
+      "Parcourez les fichiers audio de votre appareil et organisez facilement vos favoris et vos listes de lecture.",
+    ],
+    "استمع وشاهد بطريقتك": [
+      "Listen and watch your way",
+      "Écoutez et regardez à votre façon",
+    ],
+    "استخدم مشغّل الصوت ومشغّل الفيديو مع أدوات تحكم مصممة لتكون واضحة وسهلة الوصول.":
+        [
+          "Use the audio and video players with controls designed to be clear and easy to reach.",
+          "Utilisez les lecteurs audio et vidéo avec des commandes claires et faciles d’accès.",
+        ],
+    "استيراد واضح": ["Simple importing", "Importation simplifiée"],
+    "عاين الروابط المدعومة، واطّلع على الصيغ المتاحة، ثم اختر ما تريد حفظه.": [
+      "Preview supported links, review available formats, and choose what to save.",
+      "Prévisualisez les liens pris en charge, consultez les formats disponibles et choisissez ce que vous souhaitez enregistrer.",
+    ],
+    "نصنع تجارب رقمية مفيدة وواضحة": [
+      "We build useful, clear digital experiences",
+      "Nous créons des expériences numériques utiles et claires",
+    ],
+    "تطوّر BM Software Solutions منتجات رقمية تساعد على جعل المهام اليومية أبسط، مع اهتمام بالتصميم المدروس والميزات العملية وتجربة استخدام موثوقة.":
+        [
+          "BM Software Solutions develops digital products that make everyday tasks simpler, with thoughtful design, practical features, and dependable user experiences.",
+          "BM Software Solutions développe des produits numériques qui simplifient les tâches quotidiennes, avec un design réfléchi, des fonctionnalités pratiques et une expérience fiable.",
+        ],
+    "رؤيتنا": ["Our vision", "Notre vision"],
+    "تقديم برمجيات سهلة الفهم، مريحة في الاستخدام، وتضيف قيمة حقيقية لحياة الناس.":
+        [
+          "To create software that is easy to understand, comfortable to use, and adds real value to people's lives.",
+          "Créer des logiciels faciles à comprendre, agréables à utiliser et qui apportent une réelle valeur au quotidien.",
+        ],
+    "تواصل معنا": ["Get in touch", "Contactez-nous"],
+    "للاستفسارات والملاحظات والتعاون، راسل فريق BM Software Solutions.": [
+      "For questions, feedback, or collaboration, contact the BM Software Solutions team.",
+      "Pour toute question, remarque ou collaboration, contactez l’équipe de BM Software Solutions.",
+    ],
+    "راسلنا": ["Email us", "Écrivez-nous"],
+    "تم نسخ البريد الإلكتروني": [
+      "Email address copied",
+      "Adresse e-mail copiée",
+    ],
+    "اضغط لنسخ البريد الإلكتروني": [
+      "Tap to copy the email address",
+      "Touchez pour copier l’adresse e-mail",
+    ],
     "إدارة القوائم": ["Manage lists", "Gérer les listes"],
     "بدء الاستيراد تلقائياً عند المشاركة": [
       "Start importing automatically when sharing",
@@ -265,6 +346,7 @@ class AppStrings {
       "Journal de diagnostic (Debug)",
     ],
     "إيقاف مؤقت": ["Pause", "Mettre en pause"],
+    "إلغاء التشغيل": ["Stop playback", "Arrêter la lecture"],
     "تشغيل الآن": ["Play now", "Lire maintenant"],
     "كتم الصوت": ["Mute", "Couper le son"],
     "إلغاء الكتم": ["Unmute", "Rétablir le son"],
@@ -394,27 +476,81 @@ class AppStrings {
     "مدة سريعة": ["Quick duration", "Durée rapide"],
     "نوم: نهاية الفيديو": ["Sleep: end of video", "Veille : fin de la vidéo"],
     "نهاية الفيديو": ["End of video", "Fin de la vidéo"],
-    "معدل الصوت": ["Equalizer", "Égaliseur"],
-    "النطاقات الخمسة (5-Band)": ["Five bands", "Cinq bandes"],
-    "تفعيل معدل الصوت": ["Enable equalizer", "Activer l’égaliseur"],
-    "تعزيز الجهير": ["Bass boost", "Renforcement des basses"],
-    "الإعدادات الجاهزة": ["Presets", "Préréglages"],
+    "سيتوقف بعد انتهاء المقطع الحالي": [
+      "Will stop after the current track ends",
+      "S’arrêtera à la fin de la piste actuelle",
+    ],
+    "إيقاف عند نهاية المقطع الحالي": [
+      "Stop at the end of the current track",
+      "Arrêter à la fin de la piste actuelle",
+    ],
+    "المقطع الحالي": ["Current track", "Piste actuelle"],
+    "مؤقت النوم: نهاية المقطع": [
+      "Sleep timer: end of track",
+      "Minuterie de veille : fin de la piste",
+    ],
+    "تلاشي تدريجي (5 ثوانٍ)": [
+      "Gradual fade-out (5 seconds)",
+      "Fondu progressif (5 secondes)",
+    ],
+    "يخفت الصوت تدريجيًا قبل التوقف.": [
+      "Volume fades out before playback stops.",
+      "Le son diminue progressivement avant l’arrêt.",
+    ],
+    "أدخل مدة صحيحة بالدقائق.": [
+      "Enter a valid duration in minutes.",
+      "Saisissez une durée valide en minutes.",
+    ],
+    "أدوات الاستماع": ["Listening tools", "Outils d’écoute"],
+    "تكرار A-B": ["A-B repeat", "Répétition A-B"],
+    "تعيين A": ["Set A", "Définir A"],
+    "تعيين B": ["Set B", "Définir B"],
+    "النقطة A": ["Point A", "Point A"],
+    "النقطة B": ["Point B", "Point B"],
+    "إلغاء تكرار A-B": ["Clear A-B repeat", "Effacer la répétition A-B"],
+    "تكرار A-B نشط": ["A-B repeat active", "Répétition A-B active"],
+    "حدد النقطة A أولًا.": [
+      "Set point A first.",
+      "Définissez d’abord le point A.",
+    ],
+    "يجب أن تكون النقطة B بعد النقطة A.": [
+      "Point B must be after point A.",
+      "Le point B doit être après le point A.",
+    ],
+    "حدد النقطتين A و B لبدء التكرار.": [
+      "Set both points A and B to start repeating.",
+      "Définissez les points A et B pour commencer la répétition.",
+    ],
+    "الإشارات المرجعية": ["Bookmarks", "Signets"],
+    "إضافة إشارة مرجعية": ["Add bookmark", "Ajouter un signet"],
+    "الانتقال إلى الإشارة المرجعية": ["Jump to bookmark", "Aller au signet"],
+    "حذف الإشارة المرجعية": ["Delete bookmark", "Supprimer le signet"],
+    "لا توجد إشارات مرجعية لهذا المقطع.": [
+      "No bookmarks for this track.",
+      "Aucun signet pour cette piste.",
+    ],
+    "تمت إضافة الإشارة المرجعية.": ["Bookmark added.", "Signet ajouté."],
+    "توجد إشارة مرجعية عند هذا الموضع بالفعل.": [
+      "A bookmark already exists at this position.",
+      "Un signet existe déjà à cette position.",
+    ],
+    "تم حذف الإشارة المرجعية.": ["Bookmark removed.", "Signet supprimé."],
+    "أضف إشارة مرجعية عند الموضع الحالي للعودة إليه بسرعة.": [
+      "Add a bookmark at the current position to return to it quickly.",
+      "Ajoutez un signet à la position actuelle pour y revenir rapidement.",
+    ],
+    "اختر مقطعًا من المكتبة أولًا.": [
+      "Choose a track from the library first.",
+      "Choisissez d’abord une piste dans la bibliothèque.",
+    ],
     "تلقائي": ["Automatic", "Automatique"],
     "يدوي": ["Manual", "Manuel"],
     "عادي": ["Normal", "Normal"],
-    "كلاسيكي": ["Classical", "Classique"],
-    "بوب": ["Pop", "Pop"],
-    "روك": ["Rock", "Rock"],
-    "عاليه": ["High", "Élevé"],
     "جودة عالية": ["High quality", "Haute qualité"],
     "جودة عادية": ["Normal quality", "Qualité normale"],
     "منخفضة": ["Low", "Faible"],
     "عادية": ["Normal", "Normale"],
     "عالية": ["High", "Élevée"],
-    "واجهة المعادل جاهزة. التأثير الصوتي الفعلي يعتمد على دعم الجهاز/المحرك.": [
-      "The equalizer is ready. Audio effects depend on device and player support.",
-      "L’égaliseur est prêt. Les effets dépendent de la prise en charge par l’appareil et le lecteur.",
-    ],
     "مركز الاستيراد": ["Import center", "Centre d’importation"],
     "أدر ملفاتك وعمليات التنزيل من مكان واحد": [
       "Manage files and downloads in one place",
@@ -1368,11 +1504,6 @@ class AppStrings {
       "Toutes les vidéos de ce groupe seront supprimées du téléphone. Cette action est irréversible.",
     ],
     "تقديم 10 ثوانٍ للخلف": ["Back 10 seconds", "Reculer de 10 secondes"],
-    "تم إعداد واجهة المعادل وحفظ اختياراتك محلياً في التصميم. معالجة الصوت الحقيقية تتطلب دعم Android Equalizer على الجهاز وقد تختلف حسب الجهاز.":
-        [
-          "Equalizer settings are saved locally. Actual audio processing requires Android Equalizer support and varies by device.",
-          "Les réglages de l’égaliseur sont enregistrés localement. Le traitement audio dépend de la prise en charge par l’appareil.",
-        ],
     "اسم المجلد يؤكد رقم الموسم.": [
       "Folder name confirms the season number.",
       "Le nom du dossier confirme le numéro de saison.",
@@ -1504,6 +1635,86 @@ class AppStrings {
     "سيُحذف الفيديو من هاتفك ولا يمكن التراجع عن هذا الإجراء.": [
       "The video will be deleted from your phone. This cannot be undone.",
       "La vidéo sera supprimée de votre téléphone. Cette action est irréversible.",
+    ],
+    // Library organization: real folders, scan exclusions, duplicates, filters.
+    "مجلد غير معروف": ["Unknown folder", "Dossier inconnu"],
+    "إدارة مجلدات الفحص": [
+      "Manage scanned folders",
+      "Gérer les dossiers analysés",
+    ],
+    "الملفات المكررة": ["Duplicate files", "Fichiers en double"],
+    "الأقدم إضافة": ["Oldest added", "Ajoutés le plus ancien"],
+    "الألبوم": ["Album", "Album"],
+    "الصيغة": ["Format", "Format"],
+    "تصفية": ["Filter", "Filtrer"],
+    "تصفية المكتبة": ["Filter library", "Filtrer la bibliothèque"],
+    "إعادة تعيين": ["Reset", "Réinitialiser"],
+    "المفضلة فقط": ["Favorites only", "Favoris uniquement"],
+    "المصدر": ["Source", "Source"],
+    "الكل": ["All", "Tous"],
+    "المستوردة": ["Imported", "Importés"],
+    "ملفات الجهاز": ["Device files", "Fichiers de l’appareil"],
+    "أي مدة": ["Any duration", "Toute durée"],
+    "قصيرة (أقل من 5 د)": ["Short (under 5 min)", "Courte (moins de 5 min)"],
+    "متوسطة (5–20 د)": ["Medium (5–20 min)", "Moyenne (5 à 20 min)"],
+    "طويلة (أكثر من 20 د)": ["Long (over 20 min)", "Longue (plus de 20 min)"],
+    "كل الصيغ": ["All formats", "Tous les formats"],
+    "تطبيق الفلاتر": ["Apply filters", "Appliquer les filtres"],
+    "عكس الاتجاه": ["Reverse direction", "Inverser l’ordre"],
+    "خيارات المجلد": ["Folder options", "Options du dossier"],
+    "قصر الفحص على هذا المجلد": [
+      "Scan this folder only",
+      "Analyser ce dossier uniquement",
+    ],
+    "استبعاد من الفحص": ["Exclude from scan", "Exclure de l’analyse"],
+    "تم استبعاد المجلد من المكتبة.": [
+      "Folder excluded from the library.",
+      "Dossier exclu de la bibliothèque.",
+    ],
+    "تم تحديث قواعد المجلدات.": [
+      "Folder rules updated.",
+      "Règles de dossiers mises à jour.",
+    ],
+    "المجلدات المضمّنة": ["Included folders", "Dossiers inclus"],
+    "عند اختيار مجلدات، يقتصر فحص المكتبة عليها مع إبقاء الملفات المستوردة.": [
+      "When folders are selected, the library scan is limited to them while imported files are kept.",
+      "Lorsque des dossiers sont sélectionnés, l’analyse de la bibliothèque s’y limite tout en conservant les fichiers importés.",
+    ],
+    "لم يتم تحديد مجلدات؛ يتم فحص جميع المجلدات.": [
+      "No folders selected; all folders are scanned.",
+      "Aucun dossier sélectionné ; tous les dossiers sont analysés.",
+    ],
+    "إضافة مجلد للفحص": ["Add folder to scan", "Ajouter un dossier à analyser"],
+    "إزالة الكل": ["Remove all", "Tout retirer"],
+    "المجلدات المستبعدة": ["Excluded folders", "Dossiers exclus"],
+    "تُستبعد هذه المجلدات وكل ما بداخلها من المكتبة.": [
+      "These folders and everything inside them are excluded from the library.",
+      "Ces dossiers et tout leur contenu sont exclus de la bibliothèque.",
+    ],
+    "لا توجد مجلدات مستبعدة.": ["No excluded folders.", "Aucun dossier exclu."],
+    "إضافة مجلد للاستبعاد": [
+      "Add folder to exclude",
+      "Ajouter un dossier à exclure",
+    ],
+    "إزالة المجلد": ["Remove folder", "Retirer le dossier"],
+    "دمج الكل": ["Merge all", "Tout fusionner"],
+    "لا توجد ملفات مكررة": ["No duplicate files", "Aucun fichier en double"],
+    "لم يتم العثور على ملفات صوتية مكررة في المكتبة.": [
+      "No duplicate audio files were found in the library.",
+      "Aucun fichier audio en double trouvé dans la bibliothèque.",
+    ],
+    "الدمج يزيل النسخ المكررة من مكتبة Voxa فقط دون حذف الملفات من الجهاز.": [
+      "Merging removes duplicate entries from the Voxa library only and does not delete files from the device.",
+      "La fusion supprime les doublons de la bibliothèque Voxa uniquement et ne supprime pas les fichiers de l’appareil.",
+    ],
+    "اختر النسخة التي تريد الإبقاء عليها ثم اضغط دمج.": [
+      "Choose the copy to keep, then press merge.",
+      "Choisissez la copie à conserver, puis appuyez sur fusionner.",
+    ],
+    "دمج المكرر": ["Merge duplicate", "Fusionner le doublon"],
+    "تم دمج الملفات المكررة.": [
+      "Duplicate files merged.",
+      "Fichiers en double fusionnés.",
     ],
   };
 
@@ -1669,6 +1880,16 @@ class AppStrings {
       'Timer set: {1} minutes',
       'Minuterie réglée : {1} minutes',
     ),
+    (
+      RegExp(r'^مؤقت النوم: (.+)$'),
+      'Sleep timer: {1}',
+      'Minuterie de veille : {1}',
+    ),
+    (
+      RegExp(r'^تكرار A-B من (.+) إلى (.+)$'),
+      'A-B repeat from {1} to {2}',
+      'Répétition A-B de {1} à {2}',
+    ),
     (RegExp(r'^جارٍ تشغيل «(.+)»\.$'), 'Playing “{1}”.', 'Lecture de « {1} ».'),
     (
       RegExp(r'^سيتم تنزيل «(.+)» مرة أخرى\. هل تريد المتابعة؟$'),
@@ -1746,5 +1967,11 @@ class AppStrings {
     ),
     (RegExp(r'^نسخ متعددة \((\d+)\)$'), '{1} copies', '{1} copies'),
     (RegExp(r'^سيتم تحرير (.+)\.$'), 'Will free {1}.', 'Libérera {1}.'),
+    (
+      RegExp(r'^تم العثور على (\d+) مجموعة من الملفات المكررة$'),
+      'Found {1} duplicate groups',
+      '{1} groupes de doublons trouvés',
+    ),
+    (RegExp(r'^تصفية \((\d+)\)$'), 'Filter ({1})', 'Filtrer ({1})'),
   ];
 }
